@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.3.4
+
+- Restore the Telegram keyboard icon during practice and leave the keyboard unchanged between questions.
+
 ## 0.3.3
 
 - Align the Decks keyboard to a 3×3 grid. Choose Edit set and then Rename set to rename a deck.

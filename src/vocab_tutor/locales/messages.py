@@ -6,7 +6,7 @@ WELCOME_INTRO = "Hi! I’m Tutor. I help you practise English and Dutch."
 WELCOME_STEPS = (
     "• Language — choose what to study.\n"
     "• Review — words and forms. Verbs — forms only. Lessons — choose a deck.\n"
-    "• Type your answer in the language you’re studying. Stuck? Type dnk. Show controls with /commands.\n"
+    "• Type your answer in the language you’re studying. Stuck? Type dnk. In Telegram, tap the keyboard icon for controls.\n"
     "• Mistakes revisits recent misses. Focus gives short exercises based on them.\n"
     "• Decks — create, search, edit and transfer decks."
 )
@@ -105,7 +105,7 @@ RUSSIAN_TEXT = {
     WELCOME_STEPS: (
         "• «Язык» — выбери, что учить.\n"
         "• «Повторить» — слова и формы. «Глаголы» — только формы. «Уроки» — выбор колоды.\n"
-        "• Пиши ответ на изучаемом языке. Если не знаешь, напиши dnk. Кнопки — /commands.\n"
+        "• Пиши ответ на изучаемом языке. Если не знаешь, напиши dnk. В Telegram кнопки открываются значком клавиатуры.\n"
         "• «Ошибки» — ещё раз пройти сложные карточки. «Практика» — короткие задания по ошибкам.\n"
         "• «Колоды» — создание, поиск карточек, правка и перенос колод."
     ),
