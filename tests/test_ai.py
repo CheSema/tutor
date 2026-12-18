@@ -13,7 +13,9 @@ from unittest.mock import patch
 from support import photo_draft, run_inline
 
 from vocab_tutor.ai.generator import CHECK_SAVED_ENTRIES, EDIT_DONE, FILTER_SAVED_ENTRIES, DeckGenerator
+from vocab_tutor.ai.providers.chat import ChatClient
 from vocab_tutor.ai.providers.codex import CodexClient
+from vocab_tutor.ai.quota import Quota
 from vocab_tutor.decks.formats import GenerationError, RetryableGenerationError, validate_photo_deck
 
 
@@ -22,7 +24,7 @@ class DeckGeneratorTests(IsolatedAsyncioTestCase):
         tmp = TemporaryDirectory()
         self.addCleanup(tmp.cleanup)
         self.generator = DeckGenerator(
-            "sk-or-test-key", "openai/gpt-4.1-mini", Path(tmp.name) / "usage.sqlite3", "openrouter",
+            ChatClient("sk-or-test-key", "openai/gpt-4.1-mini", "openrouter"), Quota(Path(tmp.name) / "usage.sqlite3"),
         )
         self.enterContext(patch("vocab_tutor.ai.generator.asyncio", SimpleNamespace(to_thread=run_inline)))
         self.requests = []
@@ -35,7 +37,7 @@ class DeckGeneratorTests(IsolatedAsyncioTestCase):
             envelope = {"choices": [{"message": {"content": json.dumps(response)}}]}
             return BytesIO(json.dumps(envelope).encode())
 
-        return patch("vocab_tutor.ai.generator.urlopen", side_effect=request)
+        return patch("vocab_tutor.ai.providers.chat.urlopen", side_effect=request)
 
     async def test_off_topic_request_returns_fixed_message(self):
         with self.mock_provider("outside_deck", None):
@@ -45,7 +47,7 @@ class DeckGeneratorTests(IsolatedAsyncioTestCase):
         system_prompt = self.requests[0]["messages"][0]["content"]
         self.assertIn("outside_deck", system_prompt)
         self.assertIn("only job", system_prompt)
-        with closing(sqlite3.connect(self.generator.usage_path)) as db:
+        with closing(sqlite3.connect(self.generator.quota.usage_path)) as db:
             self.assertEqual(db.execute("SELECT n FROM generations WHERE user_id = 1").fetchone(), (0,))
 
     async def test_invalid_scope_response_is_rejected(self):
@@ -92,7 +94,7 @@ class DeckGeneratorTests(IsolatedAsyncioTestCase):
             response = {"status": "deck", "result": next(results)}
             return BytesIO(json.dumps({"choices": [{"message": {"content": json.dumps(response)}}]}).encode())
 
-        with patch("vocab_tutor.ai.generator.urlopen", side_effect=request):
+        with patch("vocab_tutor.ai.providers.chat.urlopen", side_effect=request):
             draft = await self.generator.generate(1, "nl", topic, interpret_request=True)
 
         self.assertEqual(draft["requested"], 20)
@@ -105,7 +107,7 @@ class DeckGeneratorTests(IsolatedAsyncioTestCase):
         self.assertEqual(exclusions, [card["answer"] for card in verbs[:12]])
 
     async def test_codex_uses_the_deck_schema_and_returns_a_validated_result(self):
-        self.generator.codex = CodexClient(Path("/mock/tutor-codex"), self.generator.usage_path.parent, "gpt-test")
+        self.generator.client.codex = CodexClient(Path("/mock/tutor-codex"), self.generator.quota.usage_path.parent, "gpt-test")
         result = {"name": "Camping", "cards": [{"answer": "lantern", "prompt": "фонарь", "example": None}]}
 
         def codex(command, **kwargs):
@@ -122,12 +124,12 @@ class DeckGeneratorTests(IsolatedAsyncioTestCase):
             }))
 
         with patch("vocab_tutor.ai.providers.codex.subprocess.run", side_effect=codex), \
-             patch("vocab_tutor.ai.generator.urlopen", side_effect=AssertionError("Unexpected fallback")):
+             patch("vocab_tutor.ai.providers.chat.urlopen", side_effect=AssertionError("Unexpected fallback")):
             draft = await self.generator.generate(1, "en", "1 word about camping")
         self.assertEqual(draft["cards"], [{"answer": "lantern", "prompt": "фонарь"}])
 
     async def test_codex_timeout_falls_back_to_openrouter(self):
-        self.generator.codex = CodexClient(Path("/mock/tutor-codex"), self.generator.usage_path.parent, "gpt-test")
+        self.generator.client.codex = CodexClient(Path("/mock/tutor-codex"), self.generator.quota.usage_path.parent, "gpt-test")
         result = {"name": "Camping", "cards": [{"answer": "lantern", "prompt": "фонарь", "example": None}]}
         with patch("vocab_tutor.ai.providers.codex.subprocess.run", side_effect=TimeoutExpired("codex", 60)), \
              self.mock_provider("deck", result):
@@ -136,8 +138,8 @@ class DeckGeneratorTests(IsolatedAsyncioTestCase):
         self.assertEqual(draft["cards"][0]["answer"], "lantern")
 
     async def test_busy_shared_codex_login_uses_openrouter_without_starting_a_second_process(self):
-        home = self.generator.usage_path.parent
-        self.generator.codex = CodexClient(Path("/mock/tutor-codex"), home, "gpt-test")
+        home = self.generator.quota.usage_path.parent
+        self.generator.client.codex = CodexClient(Path("/mock/tutor-codex"), home, "gpt-test")
         result = {"name": "Camping", "cards": [{"answer": "lantern", "prompt": "фонарь", "example": None}]}
         with (home / "tutor-request.lock").open("a") as lock:
             flock(lock, LOCK_EX)
@@ -210,7 +212,7 @@ class DeckGeneratorTests(IsolatedAsyncioTestCase):
         self.assertEqual(revised["cards"], [new_card])
         self.assertNotIn("tool_result", revised)
         self.assertIn("reread each sentence for grammar", self.requests[1]["messages"][0]["content"])
-        with closing(sqlite3.connect(self.generator.usage_path)) as db:
+        with closing(sqlite3.connect(self.generator.quota.usage_path)) as db:
             self.assertEqual(db.execute("SELECT n FROM generations WHERE user_id = 1").fetchone(), (1,))
 
     async def test_photo_tool_continuation_sees_the_filtered_photo_draft(self):
@@ -226,7 +228,7 @@ class DeckGeneratorTests(IsolatedAsyncioTestCase):
 
     async def test_check_and_filter_work_at_the_generation_limit_but_adding_cards_does_not(self):
         for _ in range(10):
-            self.generator._reserve(1)
+            self.generator.quota.reserve(1)
         draft = {"name": "Travel", "cards": [{"prompt": "the train", "answer": "de trein"}]}
         with self.mock_provider("deck", CHECK_SAVED_ENTRIES):
             result = await self.generator.revise(1, "nl", draft, "Are there any repeats?", allow_saved_filter=True)
@@ -243,7 +245,7 @@ class DeckGeneratorTests(IsolatedAsyncioTestCase):
         with self.mock_provider("deck", patch):
             with self.assertRaisesRegex(GenerationError, "limit for generating"):
                 await self.generator.revise(1, "nl", draft, "Add the tram", allow_saved_filter=True)
-        with closing(sqlite3.connect(self.generator.usage_path)) as db:
+        with closing(sqlite3.connect(self.generator.quota.usage_path)) as db:
             self.assertEqual(db.execute("SELECT n FROM generations WHERE user_id = 1").fetchone(), (10,))
 
     async def test_saved_edit_sends_each_card_type_and_accepts_both_additions(self):

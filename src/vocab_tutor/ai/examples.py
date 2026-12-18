@@ -1,7 +1,6 @@
 """Fill missing vocabulary examples off the Telegram request path."""
 
 import argparse
-import os
 import sqlite3
 from collections import defaultdict
 from concurrent.futures import ThreadPoolExecutor
@@ -10,6 +9,7 @@ from itertools import batched
 from pathlib import Path
 
 from vocab_tutor.ai.generator import DeckGenerator, GenerationError
+from vocab_tutor.config import AISettings
 from vocab_tutor.decks.examples import WORD_EXAMPLE_SCHEMA, fill_word_example
 
 BATCH_SIZE = 36
@@ -91,11 +91,11 @@ def main():
     args = parser.parse_args()
     if args.batches < 1 or args.passes < 1:
         parser.error("--batches and --passes must be positive")
-    key = os.getenv("PILOT_OPENAI_API_KEY")
-    if not key:
-        parser.error("PILOT_OPENAI_API_KEY is missing")
-    provider = os.getenv("PILOT_AI_PROVIDER", "openai")
-    generator = DeckGenerator.from_environment(key, args.db.with_name("ai-usage.sqlite3"), provider)
+    try:
+        settings = AISettings.load(args.db, required=True)
+    except ValueError as exc:
+        parser.error(str(exc))
+    generator = DeckGenerator.from_settings(settings)
     guest_paths = [file for file in sorted(args.guest_dir.glob("*.sqlite3")) if file.stem.isascii() and file.stem.isdecimal()]
     paths = [args.db.resolve(), *(file.resolve() for file in guest_paths)]
     for _ in range(args.passes):

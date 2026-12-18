@@ -4,9 +4,8 @@ from __future__ import annotations
 
 import argparse
 import json
-import os
-from pathlib import Path
 
+from vocab_tutor.config import deck_settings
 from vocab_tutor.core.answers import SKILL, normalized
 from vocab_tutor.profile import Profile
 
@@ -145,10 +144,13 @@ def parser_for_editor():
 def main():
     parser = parser_for_editor()
     args = parser.parse_args()
-    file = Path(os.environ["DUTCH_DECK_DB"])
+    try:
+        file, owner = deck_settings()
+    except ValueError as exc:
+        parser.error(str(exc))
     if not file.is_file():
         parser.exit(1, "The Dutch deck database does not exist.\n")
-    profile = Profile(file, int(os.environ["DUTCH_DECK_OWNER"]))
+    profile = Profile(file, owner)
     editor = DeckEditor(profile)
     try:
         if args.action == "sets":
