@@ -17,25 +17,26 @@ from vocab_tutor.storage.cards import save_card_override
 CATALOG_NAME = "starter-decks.json"
 CATALOG_VERSION = "nl-shared-v1"
 SHARED_SOURCE = "Shared"
+LEGACY_VERSION = "nl-nederlands-in-gang-v1"
 NUMBERS = ("Numbers", "Numbers 0–30 and more")
 VERBS = ("Starter", "Dutch verbs")
 
 
 def read_catalog(path):
     catalog = json.loads(path.read_text(encoding="utf-8"))
-    if catalog["version"] != CATALOG_VERSION or not catalog["cards"]:
+    if catalog["version"] not in (CATALOG_VERSION, LEGACY_VERSION) or not catalog["cards"]:
         raise ValueError("Invalid starter deck catalog.")
     return catalog
 
 
-def collect_catalog(conn, owner_id):
+def collect_catalog(conn, owner_id, source=SHARED_SOURCE):
     cards = []
     for row in conn.execute(
         """SELECT source, unit, locator, answer, prompt, example, variants
            FROM pilot_deck_cards
            WHERE user_id = ? AND language = 'nl' AND (source = ? OR (source = ? AND unit = ?))
            ORDER BY source, unit, id, locator""",
-        (owner_id, SHARED_SOURCE, *NUMBERS),
+        (owner_id, source, *NUMBERS),
     ):
         card = dict(row)
         card["variants"] = json.loads(card["variants"]) if card["variants"] else []
@@ -117,6 +118,7 @@ def main():
     parser.add_argument("--db", type=Path, required=True)
     parser.add_argument("--guest-dir", type=Path, required=True)
     parser.add_argument("--backup-dir", type=Path)
+    parser.add_argument("--source", default=SHARED_SOURCE, help="Name of the source shared with guests.")
     args = parser.parse_args()
     catalog_path = args.guest_dir.parent / CATALOG_NAME
     with closing(sqlite3.connect(args.db.resolve().as_uri() + "?mode=ro", uri=True)) as conn:
@@ -124,13 +126,13 @@ def main():
         owners = conn.execute(
             """SELECT DISTINCT w.user_id FROM words w JOIN pilot_sources p ON p.word_id = w.id
                WHERE w.language = 'nl' AND p.source = ?""",
-            (SHARED_SOURCE,),
+            (args.source,),
         ).fetchall()
         if len(owners) != 1:
-            parser.error("The Shared collection must identify one owner in the supplied database.")
+            parser.error("The selected source must identify one owner in the supplied database.")
         owner_id = owners[0][0]
         if args.operation == "publish":
-            catalog = collect_catalog(conn, owner_id)
+            catalog = collect_catalog(conn, owner_id, args.source)
 
     if args.operation == "publish":
         write_catalog(catalog_path, catalog)

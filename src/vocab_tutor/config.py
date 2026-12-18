@@ -62,3 +62,18 @@ class AISettings:
             Path(os.getenv("PILOT_CODEX_HOME") or db.parent / "codex"),
             os.getenv("PILOT_CODEX_MODEL") or "gpt-6.2-sol",
         )
+
+
+def external_notices():
+    """Only one process should consume the two notification queues."""
+    mode = os.getenv("TUTOR_NOTICE_MODE", "telegram")
+    if mode not in {"telegram", "external"}:
+        raise ValueError("TUTOR_NOTICE_MODE must be telegram or external.")
+    return mode == "external"
+
+
+def state_directory():
+    path = os.getenv("TUTOR_STATE_DIR") or os.getenv("STATE_DIRECTORY")
+    if not path or not Path(path).is_absolute() or ":" in path:
+        raise ValueError("Provide one absolute TUTOR_STATE_DIR.")
+    return Path(path)

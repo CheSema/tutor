@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.2.1
+
+- Support optional external notification workers and a private administrator socket.
+- Read older starter catalogs and allow a custom shared source.
+
 ## 0.2.0
 
 - Grouped the review engine, language rules, storage, deck management, interfaces and AI clients into packages.

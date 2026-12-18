@@ -14,6 +14,7 @@ from typing import TYPE_CHECKING
 from vocab_tutor.admin.access import handle
 from vocab_tutor.admin.notices import notify
 from vocab_tutor.admin.registry import GuestAdmin, access_card, access_status, display_label
+from vocab_tutor.config import external_notices
 from vocab_tutor.decks.formats import GenerationError
 from vocab_tutor.decks.starter import guest_language, register_guest
 from vocab_tutor.interfaces.dialog import compose_photo_reply, compose_reply
@@ -119,6 +120,8 @@ def make_dispatcher(
             return False
         command, _, target = message.text.strip().partition(" ")
         command = command.split("@", 1)[0].casefold()
+        if command == "/start" and re.fullmatch(r"ban_\d{1,15}", target):
+            command, target = "/ban", target[4:]
         if command in {"/users", "/stats", "/profile"}:
             page = target.strip() or ("1" if command != "/profile" else "")
             result = handle(admin, f"tutor-info:{command[1:]}:{page}", guest_dir)
@@ -273,7 +276,9 @@ async def run_telegram(
             admin.import_existing(guest_dir)
         async with Bot(token=token) as bot:
             dispatcher = make_dispatcher(menu, owner_id, guest_dir, generator, admin)
-            worker = asyncio.create_task(notify(admin, bot, owner_id, guest_dir)) if admin else None
+            worker = None
+            if admin is not None and not external_notices():
+                worker = asyncio.create_task(notify(admin, bot, owner_id, guest_dir))
             try:
                 await dispatcher.start_polling(bot, close_bot_session=False)
             finally:
