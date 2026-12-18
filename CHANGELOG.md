@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.3.3
+
+- Align the Decks keyboard to a 3×3 grid. Choose Edit set and then Rename set to rename a deck.
+
 ## 0.3.2
 
 - Group home and deck actions into three compact rows in both courses. Previous button names remain valid.

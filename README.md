@@ -45,7 +45,7 @@ DUTCH_DECK_DB=data/garden.sqlite3 DUTCH_DECK_OWNER=1 dutch-deck sets
 - **Progress** compares first attempts across two rolling weeks and shows recent difficult cards and the next seven days of reviews. The forecast excludes unseen cards.
 - **Hints** (`/hints`) toggles a quiet line in the welcome reply when at least five previously studied cards are due. It appears at most once per 24 hours across courses. There are no scheduled reminder messages.
 
-Under **Decks**, use **Export** to get a Tutor JSON file in Telegram or a JSON line in the terminal. It contains the selected material, including your own wording. Check it before sharing. Learner IDs and review history stay local.
+Under **Decks**, choose **Edit set** then **Rename set** to rename a deck. Use **Export** to get a Tutor JSON file in Telegram or a JSON line in the terminal. It contains the selected material, including your own wording. Check it before sharing. Learner IDs and review history stay local.
 
 Choose **Import** and send that JSON in the same course, a UTF-8 TSV file with columns `prompt` and `answer`, or lines such as `the house | het huis`. File transfers support up to 1,000 cards and 1 MiB. **Merge** takes set numbers such as `1 3`. Both flows preview the result before you name a new set. The first occurrence in list order wins. **Dupes** shows up to ten overlaps by normalized answer or verb form. Existing sets stay in place.
 

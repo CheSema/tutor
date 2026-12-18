@@ -178,8 +178,8 @@ class TelegramTests(IsolatedAsyncioTestCase):
         self.assertEqual(
             [[button.text for button in row] for row in management.reply_markup.keyboard],
             [["Создать", "Найти", "Править"],
-             ["Импорт", "Экспорт", "Слияние", "Дубли"],
-             ["Новое имя", "Удалить", "Назад"]],
+             ["Импорт", "Экспорт", "Слияние"],
+             ["Дубли", "Удалить", "Назад"]],
         )
         search, = await self.send(101, text="Найти")
         self.assertIn("слово, перевод", search.text)
@@ -190,6 +190,17 @@ class TelegramTests(IsolatedAsyncioTestCase):
         await self.send(101, text="Управление колодами")
         topic, = await self.send(101, text="Создать колоду")
         self.assertIn("Напиши тему", topic.text)
+
+    async def test_rename_from_edit_keeps_the_original_deck_number(self):
+        deck = save_words(self.owner, "Transport", {"prompt": "поезд", "answer": "train"})
+        number = self.owner.collections().index(deck) + 1
+        await self.send(101, text="Колоды")
+        choices, = await self.send(101, text="Править")
+        self.assertEqual(choices.reply_markup.keyboard[0][0].text, "Новое имя")
+        await self.send(101, text="Новое имя")
+        await self.send(101, text=f"{number} В пути")
+        self.assertIn((deck[0], "В пути"), self.owner.collections())
+        self.assertNotIn(deck, self.owner.collections())
 
     async def test_compact_navigation_keeps_old_commands_and_deletion_confirmation(self):
         deck = save_words(self.owner, "Transport", {"prompt": "поезд", "answer": "train"})
@@ -204,7 +215,7 @@ class TelegramTests(IsolatedAsyncioTestCase):
         self.owner.choose_language("nl")
         await self.send(101, text="Back")
         decks, = await self.send(101, text="Decks")
-        self.assertEqual([len(row) for row in decks.reply_markup.keyboard], [3, 4, 3])
+        self.assertEqual([len(row) for row in decks.reply_markup.keyboard], [3, 3, 3])
         dupes, = await self.send(101, text="Dupes")
         self.assertIn("Repeated cards", dupes.text)
         old, = await self.send(101, text="Chapters & lessons")

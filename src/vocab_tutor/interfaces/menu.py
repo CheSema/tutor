@@ -34,12 +34,7 @@ DELETE_CHOOSE = ("", "delete_choose")
 DELETE_CONFIRM = ("", "delete_confirm")
 FIND_CARD = ("", "find_card")
 MANAGE_DECKS = [("", "manage_decks")]
-DECK_ROWS = (
-    ("Make deck", "Find card", "Edit set"),
-    transfer.ACTIONS,
-    ("Rename set", "Delete set", "Back"),
-)
-DECK_BUTTONS = tuple(name for row in DECK_ROWS for name in row)
+DECK_BUTTONS = ("Make deck", "Find card", "Edit set", *transfer.ACTIONS, "Delete set", "Back")
 CARD_SEARCH_LIMIT = 8
 DECK_ACTIONS = {"edit set": EDIT_CHOOSE, "rename set": RENAME_CHOOSE, "delete set": DELETE_CHOOSE}
 
@@ -107,7 +102,9 @@ class Menu:
                 return ("Back",)
             if self.selection and self.selection[0] == DELETE_CONFIRM:
                 return ("Confirm deletion", "Cancel")
-            if self.selection and self.selection[0] in (RENAME_CHOOSE, RENAME_NAME, EDIT_CHOOSE, DELETE_CHOOSE):
+            if self.selection and self.selection[0] == EDIT_CHOOSE:
+                return ("Rename set", "Back")
+            if self.selection and self.selection[0] in (RENAME_CHOOSE, RENAME_NAME, DELETE_CHOOSE):
                 return ("Back",)
             return ("Rename set", "Edit set", "Delete set", "Back")
         return ("Review", "Verbs", "Chapters & lessons", "Mistakes", "Focus", "Progress",
@@ -281,6 +278,9 @@ class Menu:
             self.select()
             return self.text("Deleted set: {name} · {count} cards removed from this set. Review history kept.",
                              name=unit_title(editor.language, collection), count=removed)
+        if mode == EDIT_CHOOSE and command == "rename set":
+            self.select([RENAME_CHOOSE, *choices[1:]])
+            return self.text("Send the set number and new name, for example: 1 My words.")
         if mode in (EDIT_CHOOSE, DELETE_CHOOSE):
             raw_number = text.strip()
             if not re.fullmatch(r"[0-9]{1,6}", raw_number) or not 1 <= int(raw_number) < len(choices):

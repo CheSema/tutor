@@ -20,7 +20,7 @@ from vocab_tutor.decks.formats import GenerationError
 from vocab_tutor.decks.starter import guest_language, register_guest
 from vocab_tutor.decks.transfer import LIMIT, DeckFile
 from vocab_tutor.interfaces.dialog import compose_photo_reply, compose_reply
-from vocab_tutor.interfaces.menu import DECK_BUTTONS, DECK_ROWS, Menu
+from vocab_tutor.interfaces.menu import Menu
 from vocab_tutor.interfaces.transfer import IMPORT, upload
 from vocab_tutor.languages.dutch.verbs import additional_tenses, conjugation_card
 from vocab_tutor.languages.verbs import VerbFeedback, dutch_verb_for_card
@@ -133,7 +133,7 @@ def make_dispatcher(
             return reply, ReplyKeyboardRemove()
         typing_chats.discard(chat)
         language = current.profile.study_language
-        rows = DECK_ROWS if buttons == DECK_BUTTONS else [buttons[i:i + 3] for i in range(0, len(buttons), 3)]
+        rows = [buttons[i:i + 3] for i in range(0, len(buttons), 3)]
         markup = ReplyKeyboardMarkup(
             keyboard=[[KeyboardButton(text=button(language, name)) for name in row] for row in rows],
             resize_keyboard=True,
