@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.3.5
+
+- Open card search directly from the home keyboard. Keep quiet reminders in the welcome reply and use `/hints` to toggle them.
+
 ## 0.3.4
 
 - Restore the Telegram keyboard icon during practice and leave the keyboard unchanged between questions.

@@ -21,7 +21,7 @@ SAVED_EDIT_HELP = (
 
 RUSSIAN_BUTTONS = {
     "Import": "Импорт", "Export": "Экспорт", "Merge": "Слияние", "Duplicates": "Дубли",
-    "Mistakes": "Ошибки", "Focus": "Практика", "Hints": "Подсказки",
+    "Mistakes": "Ошибки", "Focus": "Практика",
     "Review": "Повторить",
     "Verbs": "Глаголы",
     "Chapters & lessons": "Уроки",
@@ -86,7 +86,7 @@ RUSSIAN_TEXT = {
     "Choose one set number.": "Пришли номер одной колоды.",
     "Choose two or more set numbers, e.g. 1 3.": "Пришли номера двух или нескольких колод, например 1 3.",
     "You need at least two sets to merge.": "Для объединения нужны хотя бы две колоды.",
-    "Ready to revisit · {n}. Choose Review whenever you like. /hints": "К повторению готово карточек: {n}. Можно вернуться к ним в удобное время. /hints",
+    "Ready to revisit · {n}. Choose Review whenever you like.": "К повторению готово карточек: {n}. Можно вернуться к ним в удобное время.",
     "Hints off. Use /hints to turn them back on.": "Подсказки выключены. Включить снова — /hints.",
     "Hints on · only inside the welcome message, at most once a day.": "Подсказки включены. Только в приветствии, максимум раз в сутки.",
     "First attempts · words and verbs": "С первой попытки · слова и глаголы",

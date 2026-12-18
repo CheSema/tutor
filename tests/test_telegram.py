@@ -133,10 +133,11 @@ class TelegramTests(IsolatedAsyncioTestCase):
         with self.owner.conn:
             self.owner.conn.execute("UPDATE fsrs_cards SET reps=1, due_at='2000-01-01'")
         first, = await self.send(101, text="/start")
-        self.assertIn("/hints", first.text)
+        self.assertIn("К повторению готово", first.text)
+        self.assertNotIn("/hints", first.text)
         self.assertTrue(first.disable_notification)
         second, = await self.send(101, text="/start")
-        self.assertNotIn("/hints", second.text)
+        self.assertNotIn("К повторению готово", second.text)
 
     async def test_welcome_is_localized_and_start_resumes_current_question(self):
         reply, = await self.send(101, text="/start")
@@ -164,6 +165,17 @@ class TelegramTests(IsolatedAsyncioTestCase):
         again, = await self.send(101, text="/help")
         self.assertIsNone(again.reply_markup)
 
+    async def test_find_card_directly_from_home_in_both_courses(self):
+        for language, label in (("en", "Найти"), ("nl", "Find card")):
+            self.owner.choose_language(language)
+            home, = await self.send(101, text="/start")
+            self.assertEqual(home.reply_markup.keyboard[2][1].text, label)
+            await self.send(101, text=label)
+            self.assertTrue(Menu(self.owner).finding_card)
+            await self.send(101, text="xyz")
+            returned, = await self.send(101, text="/back")
+            self.assertEqual(returned.reply_markup, home.reply_markup)
+
     async def test_deck_management_is_discoverable_from_home(self):
         save_words(self.owner, "Transport", {"prompt": "поезд", "answer": "train"})
         home, = await self.send(101, text="/start")
@@ -172,7 +184,7 @@ class TelegramTests(IsolatedAsyncioTestCase):
             [
                 ["Повторить", "Глаголы", "Уроки"],
                 ["Ошибки", "Практика", "Прогресс"],
-                ["Колоды", "Язык", "Подсказки"],
+                ["Колоды", "Найти", "Язык"],
             ],
         )
         management, = await self.send(101, text="Колоды")

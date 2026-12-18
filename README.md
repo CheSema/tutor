@@ -43,7 +43,7 @@ DUTCH_DECK_DB=data/garden.sqlite3 DUTCH_DECK_OWNER=1 dutch-deck sets
 
 - **Mistakes** (`/mistakes`) revisits up to ten unresolved misses from the past 30 days in the current course. **Focus** (`/focus`) picks up to five exercises, including Dutch articles, verb forms, sentence gaps and spelling cues. Neither round moves the FSRS schedule or counts towards scheduled accuracy.
 - **Progress** compares first attempts across two rolling weeks and shows recent difficult cards and the next seven days of reviews. The forecast excludes unseen cards.
-- **Hints** (`/hints`) toggles a quiet line in the welcome reply when at least five previously studied cards are due. It appears at most once per 24 hours across courses. There are no scheduled reminder messages.
+- The optional command `/hints` toggles a quiet line in the welcome reply when at least five previously studied cards are due. It appears at most once per 24 hours across courses. There are no scheduled reminder messages.
 
 Under **Decks**, choose **Edit set** then **Rename set** to rename a deck. Use **Export** to get a Tutor JSON file in Telegram or a JSON line in the terminal. It contains the selected material, including your own wording. Check it before sharing. Learner IDs and review history stay local.
 

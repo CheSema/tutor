@@ -113,7 +113,7 @@ def reminder(profile):
     due = sum(r["reps"] > 0 for r in profile.review._available())
     if due < 5 or not claim_hint(profile, datetime.now(UTC)):
         return ""
-    return "\n\n" + say(profile.study_language, "Ready to revisit · {n}. Choose Review whenever you like. /hints", n=due)
+    return "\n\n" + say(profile.study_language, "Ready to revisit · {n}. Choose Review whenever you like.", n=due)
 
 
 def timestamp(value):

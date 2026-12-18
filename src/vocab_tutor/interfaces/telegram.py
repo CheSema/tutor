@@ -20,7 +20,7 @@ from vocab_tutor.decks.formats import GenerationError
 from vocab_tutor.decks.starter import guest_language, register_guest
 from vocab_tutor.decks.transfer import LIMIT, DeckFile
 from vocab_tutor.interfaces.dialog import compose_photo_reply, compose_reply
-from vocab_tutor.interfaces.menu import Menu
+from vocab_tutor.interfaces.menu import Menu, SilentReply
 from vocab_tutor.interfaces.transfer import IMPORT, upload
 from vocab_tutor.languages.dutch.verbs import additional_tenses, conjugation_card
 from vocab_tutor.languages.verbs import VerbFeedback, dutch_verb_for_card
@@ -275,13 +275,14 @@ def make_dispatcher(
         if isinstance(reply, DeckFile):
             await message.answer_document(BufferedInputFile(reply.data, filename="tutor.json"), reply_markup=markup)
             return
+        silent = True if isinstance(reply, SilentReply) else None
         while len(reply) > 3700:
             breakpoint = reply.rfind("\n", 0, 3700)
             if breakpoint <= 0:
                 breakpoint = 3700
-            await message.answer(reply[:breakpoint])
+            await message.answer(reply[:breakpoint], disable_notification=silent)
             reply = reply[breakpoint:].lstrip("\n")
-        await message.answer(reply, reply_markup=markup, disable_notification=True if reply.endswith("/hints") else None)
+        await message.answer(reply, reply_markup=markup, disable_notification=silent)
 
     dispatcher = Dispatcher(events_isolation=SimpleEventIsolation())
     dispatcher.include_router(router)

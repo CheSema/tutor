@@ -60,16 +60,16 @@ class StudyTests(TestCase):
 
     def test_hints_and_forecast(self):
         save_words(self.p, "Other", *[dict(prompt=f"prompt {n}", answer=f"word {n}") for n in range(4)])
-        self.assertNotIn("/hints", self.menu.handle("/start"))
+        self.assertNotIn("Ready to revisit", self.menu.handle("/start"))
         with self.p.conn:
             self.p.conn.execute("UPDATE fsrs_cards SET reps=1, due_at='2000-01-01' WHERE word_id IN "
                                 "(SELECT id FROM words WHERE language='nl')")
         self.assertIn("Now 5", self.p.progress())
         self.menu.handle("/hints")
-        self.assertNotIn("/hints", self.menu.handle("/start"))
+        self.assertNotIn("Ready to revisit", self.menu.handle("/start"))
         self.menu.handle("/hints")
-        self.assertIn("/hints", self.menu.handle("/start"))
-        self.assertNotIn("/hints", self.menu.handle("/help"))
+        self.assertIn("Ready to revisit", self.menu.handle("/start"))
+        self.assertNotIn("Ready to revisit", self.menu.handle("/help"))
 
     def test_mixed_portable(self):
         for language in ("nl", "en"):

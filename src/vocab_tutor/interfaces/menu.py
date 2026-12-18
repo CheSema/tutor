@@ -33,10 +33,15 @@ EDIT_CHOOSE = ("", "edit_choose")
 DELETE_CHOOSE = ("", "delete_choose")
 DELETE_CONFIRM = ("", "delete_confirm")
 FIND_CARD = ("", "find_card")
+HOME_SEARCH = ("", "home_search")
 MANAGE_DECKS = [("", "manage_decks")]
 DECK_BUTTONS = ("Make deck", "Find card", "Edit set", *transfer.ACTIONS, "Delete set", "Back")
 CARD_SEARCH_LIMIT = 8
 DECK_ACTIONS = {"edit set": EDIT_CHOOSE, "rename set": RENAME_CHOOSE, "delete set": DELETE_CHOOSE}
+
+
+class SilentReply(str):
+    """Send an embedded reminder without a notification."""
 
 
 class Menu:
@@ -108,11 +113,11 @@ class Menu:
                 return ("Back",)
             return ("Rename set", "Edit set", "Delete set", "Back")
         return ("Review", "Verbs", "Chapters & lessons", "Mistakes", "Focus", "Progress",
-                "Manage decks", "Language", "Hints")
+                "Manage decks", "Find card", "Language")
 
     @property
     def finding_card(self):
-        return bool(self.selection and self.selection[0] == FIND_CARD)
+        return bool(self.selection and self.selection[0] in (FIND_CARD, HOME_SEARCH))
 
     def card_search_request(self, text, command, *, pending=False):
         if command == "/fix":
@@ -134,21 +139,24 @@ class Menu:
         return self.search_cards(text)
 
     def search_cards(self, text):
+        origin = self.selection[0] if self.finding_card else (
+            HOME_SEARCH if self.selection is None else FIND_CARD
+        )
         query = normalized(text.strip().strip("«»\"“”"))
         prompt = self.text("Send a word, translation or part of the card.")
         if not query:
-            self.select([FIND_CARD])
+            self.select([origin])
             return prompt
         if len(query) > 160:
-            self.select([FIND_CARD])
+            self.select([origin])
             return self.text("Search for up to 160 characters.")
         editor = SavedDeckEditor(self.profile)
         matches = editor.find_cards(query, CARD_SEARCH_LIMIT + 1)
         if not matches:
-            self.select([FIND_CARD])
+            self.select([origin])
             return self.text("No cards found in this language. Try another word or translation.")
         visible = matches[:CARD_SEARCH_LIMIT]
-        self.select([FIND_CARD, *visible])
+        self.select([origin, *visible])
         lines = [self.text("Send the card number to edit it, or send a new search.")]
         if len(matches) > CARD_SEARCH_LIMIT:
             lines.append(self.text("Showing the first {count} matches. Narrow the search to see others.",
@@ -161,6 +169,9 @@ class Menu:
 
     def choose_card(self, text, command):
         if command in {"back", "/back", "cancel", "/cancel"}:
+            if self.selection[0] == HOME_SEARCH:
+                self.select()
+                return self.text("Choose Review or a set.")
             self.select(MANAGE_DECKS)
             return self.text("Choose what to do with your decks.")
         if command.startswith("/"):
@@ -182,7 +193,7 @@ class Menu:
                     DeckDraft(self.profile).set(editor.language, draft)
                     self.select()
                     return saved_preview(draft, editor.language)[0]
-        self.select([FIND_CARD])
+        self.select(self.selection[:1])
         return self.text("This card changed since the search. Send the word again.")
 
     def saved_edit(self):
@@ -349,7 +360,9 @@ class Menu:
             if self.profile.review.session and not self.profile.review.session.paused:
                 return self.profile.review.question()
             if self.profile.review.session is None and self.selection is None:
-                return f"{self.text(WELCOME_INTRO)}\n\n{self.text(WELCOME_STEPS)}" + reminder(self.profile)
+                welcome = f"{self.text(WELCOME_INTRO)}\n\n{self.text(WELCOME_STEPS)}"
+                hint = reminder(self.profile)
+                return SilentReply(welcome + hint) if hint else welcome
             language = self.profile.study_language
             return self.text(LANGUAGES[language][1]) + " · " + " | ".join(
                 button(language, name) for name in self.buttons()
@@ -358,7 +371,7 @@ class Menu:
                 not self.profile.session or command.startswith("/")):
             self.select()
             return self.profile.review.start_extra(command.lstrip("/"))
-        if command in {"hints", "/hints"} and not self.profile.session:
+        if command == "/hints" and not self.profile.session:
             enabled = not hints_enabled(self.profile)
             set_hints(self.profile, enabled)
             return self.text("Hints on · only inside the welcome message, at most once a day." if enabled
