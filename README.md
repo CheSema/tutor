@@ -51,6 +51,8 @@ Choose **Import** and send that JSON in the same course, a UTF-8 TSV file with c
 
 ## Telegram
 
+Starting a round hides the bot keyboard so you can type. Send `/commands` to show the controls once. You can also type `dnk`, `/pause`, `/resume` or `/stop` directly. The main keyboard returns when the round ends.
+
 Install the optional adapter with `python -m pip install '.[telegram]'`. Create a bot with BotFather. Put its token and your numeric Telegram user ID in the environment. For a local shell you can copy `.env.example` to `.env`, restrict it with `chmod 600 .env`, then fill in the values before running the following commands.
 
 ```sh

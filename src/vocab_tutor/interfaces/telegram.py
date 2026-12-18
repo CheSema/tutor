@@ -52,6 +52,8 @@ def make_dispatcher(
     )
 
     router = Router()
+    # Guest profiles are reopened on each update. Track the keyboard per private chat.
+    typing_chats = set()
 
     @asynccontextmanager
     async def show_typing(message: Message):
@@ -89,7 +91,7 @@ def make_dispatcher(
 
     async def response(current: Menu, text: str | None, message: Message):
         session = current.profile.review.session
-        previous_buttons = current.buttons() if session is not None and not session.paused else None
+        command = current.command(text or "")
         typing_status = partial(show_typing, message)
         if text is None and message.document:
             doc = message.document
@@ -122,14 +124,20 @@ def make_dispatcher(
                 ]])
             await message.answer(reply.card_text(html=True), parse_mode="HTML", reply_markup=more)
             reply = reply.continuation
-        # Sending the same reply keyboard again can hide the client's typing keyboard.
-        if buttons == previous_buttons and current.command(text or "") not in {"/start", "/help", "/commands"}:
-            return reply, None
+        chat = message.chat.id
+        training = current.profile.session is not None
+        if training and command != "/commands":
+            if chat in typing_chats and session is not None:
+                return reply, None
+            typing_chats.add(chat)
+            return reply, ReplyKeyboardRemove()
+        typing_chats.discard(chat)
         labels = tuple(button(current.profile.study_language, name) for name in buttons)
         rows = [labels[i:i + 3] for i in range(0, len(labels), 3)]
         markup = ReplyKeyboardMarkup(
             keyboard=[[KeyboardButton(text=label) for label in row] for row in rows],
             resize_keyboard=True,
+            one_time_keyboard=True if training else None,
         )
         return reply, markup
 

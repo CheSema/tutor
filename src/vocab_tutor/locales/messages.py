@@ -6,7 +6,7 @@ WELCOME_INTRO = "Hi! I’m Tutor. I help you practise English and Dutch."
 WELCOME_STEPS = (
     "• Language — choose what to study.\n"
     "• Review — words and forms. Verbs — forms only. Chapters & lessons — choose a deck.\n"
-    "• Type your answer in the language you’re studying. Stuck? Tap Don’t know or type dnk.\n"
+    "• Type your answer in the language you’re studying. Stuck? Type dnk. Show controls with /commands.\n"
     "• Mistakes revisits recent misses. Focus gives short exercises based on them.\n"
     "• Manage decks — find a card by word or translation, create and edit decks."
 )
@@ -96,7 +96,7 @@ RUSSIAN_TEXT = {
     WELCOME_STEPS: (
         "• «Язык» — выбери, что учить.\n"
         "• «Повторить» — слова и формы. «Глаголы» — только формы. «Главы и уроки» — выбор колоды.\n"
-        "• Пиши ответ на изучаемом языке. Если не знаешь, нажми «Не знаю» или напиши dnk.\n"
+        "• Пиши ответ на изучаемом языке. Если не знаешь, напиши dnk. Кнопки — /commands.\n"
         "• «Ошибки» — ещё раз пройти сложные карточки. «Практика» — короткие задания по ошибкам.\n"
         "• В «Управлении колодами» можно найти карточку по слову или переводу, создать и править колоды."
     ),
@@ -261,10 +261,10 @@ RUSSIAN_TEXT = {
     "{label}: {confirmed}/{total} · {due} due": "{label}: {confirmed}/{total} · к повторению: {due}",
     "No verb forms due. Come back later.": "Сейчас нет форм глаголов к повторению. Загляни позже.",
     "No cards due. Come back later.": "Сейчас нет карточек к повторению. Загляни позже.",
-    "Choose Resume to continue.": "Нажми «Продолжить», чтобы вернуться к тренировке.",
-    "Paused. Choose Resume to continue.": "Пауза. Нажми «Продолжить», чтобы вернуться к тренировке.",
+    "Continue with /resume.": "Продолжить — /resume.",
+    "Paused. Continue with /resume.": "Пауза. Продолжить — /resume.",
     "Session ended. Reviewed answers were saved.": "Тренировка завершена. Ответы сохранены.",
-    "Type the answer or choose Don't know.": "Введи ответ по-английски или нажми «Не знаю».",
+    "Type your answer or dnk.": "Введи ответ по-английски или dnk.",
     "Type this answer to continue: {answer}": "Введи правильный ответ, чтобы продолжить: {answer}",
     "✓ Practice complete.": "✓ Закрепили.",
     "Answer: {answer}.": "Правильный ответ: {answer}.",

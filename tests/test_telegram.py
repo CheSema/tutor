@@ -147,6 +147,21 @@ class TelegramTests(IsolatedAsyncioTestCase):
         question, = await self.send(101, text="/review")
         current, = await self.send(101, text="/start")
         self.assertEqual(current.text, question.text)
+        self.assertIsInstance(question.reply_markup, ReplyKeyboardRemove)
+        self.assertIsNone(current.reply_markup)
+
+    async def test_only_commands_shows_training_keyboard_once(self):
+        await self.send(101, text="/review")
+        for text in ("/help", "/progress", "/start"):
+            reply, = await self.send(101, text=text)
+            self.assertIsNone(reply.reply_markup)
+        controls, = await self.send(101, text="/commands")
+        self.assertTrue(controls.reply_markup.one_time_keyboard)
+        self.assertEqual([b.text for b in controls.reply_markup.keyboard[0]], ["Не знаю", "Пауза", "Завершить"])
+        revealed, = await self.send(101, text="Не знаю")
+        self.assertIsInstance(revealed.reply_markup, ReplyKeyboardRemove)
+        again, = await self.send(101, text="/help")
+        self.assertIsNone(again.reply_markup)
 
     async def test_deck_management_is_discoverable_from_home(self):
         save_words(self.owner, "Transport", {"prompt": "поезд", "answer": "train"})
@@ -265,7 +280,7 @@ class TelegramTests(IsolatedAsyncioTestCase):
         await self.send(101, text="/chapters")
         deck_number = self.owner.collections().index(deck) + 1
         first, = await self.send(101, text=str(deck_number))
-        self.assertIsInstance(first.reply_markup, ReplyKeyboardMarkup)
+        self.assertIsInstance(first.reply_markup, ReplyKeyboardRemove)
 
         word = self.owner.store.get_word(self.owner.session.queue[0])
         next_card, = await self.send(101, text=word.term)
@@ -274,12 +289,12 @@ class TelegramTests(IsolatedAsyncioTestCase):
         self.assertIsNone(next_card.reply_markup)
 
         paused, = await self.send(101, text="Пауза")
-        self.assertIsInstance(paused.reply_markup, ReplyKeyboardMarkup)
-        self.assertEqual(paused.reply_markup.keyboard[0][0].text, "Продолжить")
-
+        self.assertIsNone(paused.reply_markup)
+        self.assertIn("/resume", paused.text)
+        controls, = await self.send(101, text="/commands")
+        self.assertEqual(controls.reply_markup.keyboard[0][0].text, "Продолжить")
         resumed, = await self.send(101, text="Продолжить")
-        self.assertIsInstance(resumed.reply_markup, ReplyKeyboardMarkup)
-        self.assertEqual(resumed.reply_markup.keyboard[0][0].text, "Не знаю")
+        self.assertIsInstance(resumed.reply_markup, ReplyKeyboardRemove)
 
         word = self.owner.store.get_word(self.owner.session.queue[0])
         summary, = await self.send(101, text=word.term)
@@ -298,7 +313,7 @@ class TelegramTests(IsolatedAsyncioTestCase):
         deck_number = self.owner.collections().index(deck) + 1
         first, = await self.send(101, text=str(deck_number))
         self.assertIn("the island", first.text)
-        self.assertEqual(first.reply_markup.keyboard[0][0].text, "Don't know")
+        self.assertIsInstance(first.reply_markup, ReplyKeyboardRemove)
 
         followup, = await self.send(101, text="eiland")
         self.assertIn("What’s the article?", followup.text)

@@ -91,7 +91,7 @@ class Review:
     def question(self) -> str:
         session = self.session
         if session is None or session.paused:
-            template = "Choose Resume to continue." if session else "Choose Review or a chapter."
+            template = "Continue with /resume." if session else "Choose Review or a chapter."
             return say(self.decks.study_language, template)
         if session.correction is not None:
             return self._correction_prompt(session.correction)
@@ -112,7 +112,7 @@ class Review:
         paused = deepcopy(self.session)
         paused.paused = True
         self._set_session(paused)
-        return say(self.decks.study_language, "Paused. Choose Resume to continue.")
+        return say(self.decks.study_language, "Paused. Continue with /resume.")
 
     def stop(self) -> str:
         session = self.session
@@ -148,7 +148,7 @@ class Review:
         language = self.decks.study_language
         answer = normalized(text) if text is not None else None
         if answer == "":
-            return say(language, "Type the answer or choose Don't know.") + "\n" + self.question()
+            return say(language, "Type your answer or dnk.") + "\n" + self.question()
         if session.article_word is not None and answer in ARTICLES:
             text = f"{answer} {session.article_word}"
             answer = text

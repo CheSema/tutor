@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.3.1
+
+- Hide the Telegram reply keyboard throughout training. Use `/commands` for one-time controls.
+
 ## 0.3.0
 
 - Practise recent mistakes and targeted exercises separately from scheduled reviews.
