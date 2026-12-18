@@ -76,7 +76,7 @@ def profile_stats(path: Path, user_id: int) -> str:
             f"Личные колоды: {decks} · уникальные карточки в них: {personal}")
 
 
-def inspect_guests(admin, directory: Path, action: str, argument: int | None):
+def inspect_guests(admin, directory: Path, action: str, argument: int | None, *, external=False):
     if action == "profile":
         row = admin.get(argument)
         if row is None:
@@ -101,8 +101,11 @@ def inspect_guests(admin, directory: Path, action: str, argument: int | None):
             text += "\n" + profile_stats(directory / f"{row['id']}.sqlite3", row["id"])
         result.append(text)
     if action == "users":
-        result.append("Доступ: /ban ID · /unban ID · /approve ID")
+        prefix = "/tutor " if external else "/"
+        result.append(f"Доступ: {prefix}ban ID · {prefix}unban ID · {prefix}approve ID")
     if page < pages:
         command = "/stats" if action == "stats" else "/users"
+        if external:
+            command = "/tutor_stats page" if action == "stats" else "/tutor users"
         result.append(f"Дальше: {command} {page + 1}")
     return "\n\n".join(result)

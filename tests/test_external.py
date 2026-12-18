@@ -40,3 +40,12 @@ class ExternalWorkerTests(TestCase):
             path = Path(directory) / "catalog.json"
             write_catalog(path, {"version": LEGACY_VERSION, "cards": [{"answer": "de fiets"}]})
             self.assertEqual(read_catalog(path)["version"], LEGACY_VERSION)
+
+    def test_external_commands_are_scoped_to_the_bridge(self):
+        from vocab_tutor.admin.access import handle
+
+        with closing(GuestAdmin(":memory:")) as admin:
+            admin.observe(123, "Guest", None)
+            args = admin, "tutor-info:users:1", Path(".")
+            self.assertIn("/tutor approve", handle(*args, external=True))
+            self.assertIn("/approve", handle(*args))

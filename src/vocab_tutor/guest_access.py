@@ -13,7 +13,7 @@ def main():
     state = state_directory()
     request = sys.stdin.buffer.readline(128).decode("ascii").rstrip("\n")
     with closing(GuestAdmin(state / "management.sqlite3")) as admin:
-        result = handle(admin, request, state / "users")
+        result = handle(admin, request, state / "users", external=True)
         print(json.dumps(result, ensure_ascii=True), flush=True)
 
 
