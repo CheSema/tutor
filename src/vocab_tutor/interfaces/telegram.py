@@ -18,7 +18,8 @@ from vocab_tutor.decks.formats import GenerationError
 from vocab_tutor.decks.starter import guest_language, register_guest
 from vocab_tutor.interfaces.dialog import compose_photo_reply, compose_reply
 from vocab_tutor.interfaces.menu import Menu
-from vocab_tutor.languages.verbs import VerbFeedback, additional_tenses, conjugation_card, dutch_verb_for_card
+from vocab_tutor.languages.dutch.verbs import additional_tenses, conjugation_card
+from vocab_tutor.languages.verbs import VerbFeedback, dutch_verb_for_card
 from vocab_tutor.locales.messages import WELCOME_INTRO, button, say
 from vocab_tutor.profile import Profile
 

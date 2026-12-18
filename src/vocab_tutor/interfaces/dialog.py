@@ -5,16 +5,14 @@ import re
 from collections.abc import Awaitable, Callable
 from contextlib import AbstractAsyncContextManager, nullcontext
 
-from vocab_tutor.ai.generator import (
-    AI_RUN_LIMIT,
-    BATCH_SIZE,
+from vocab_tutor.ai.generator import AI_RUN_LIMIT, BATCH_SIZE, DeckGenerator
+from vocab_tutor.ai.prompts import (
     CHECK_SAVED_ENTRIES,
     EDIT_DONE,
     FILTER_SAVED_ENTRIES,
-    DeckGenerator,
     requested_card_count,
 )
-from vocab_tutor.core.answers import normalized
+from vocab_tutor.core.text import normalized
 from vocab_tutor.decks.drafts import DeckDraft
 from vocab_tutor.decks.editor import SavedDeckEditor
 from vocab_tutor.decks.formats import GenerationError, clean, validate_deck

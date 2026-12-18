@@ -7,7 +7,8 @@ from datetime import UTC, datetime, timedelta
 
 from fsrs import Card, Rating, Scheduler
 
-from vocab_tutor.core.answers import SKILL, normalized
+from vocab_tutor.core.answers import SKILL
+from vocab_tutor.core.text import normalized
 
 
 def _now():

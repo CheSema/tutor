@@ -5,8 +5,9 @@ import json
 from collections import Counter
 from pathlib import Path
 
-from vocab_tutor.core.answers import SKILL, normalized
+from vocab_tutor.core.answers import SKILL
 from vocab_tutor.core.recall import confirmed_word_ids
+from vocab_tutor.core.text import normalized
 from vocab_tutor.languages.english.starter import ENGLISH_STARTER
 from vocab_tutor.languages.verbs import (
     VERB_DECK_SOURCE,

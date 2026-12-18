@@ -6,7 +6,8 @@ import argparse
 import json
 
 from vocab_tutor.config import deck_settings
-from vocab_tutor.core.answers import SKILL, normalized
+from vocab_tutor.core.answers import SKILL
+from vocab_tutor.core.text import normalized
 from vocab_tutor.profile import Profile
 
 

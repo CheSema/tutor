@@ -5,7 +5,7 @@ from unittest.mock import AsyncMock, call, patch
 
 from support import open_profile, photo_draft, save_photo, save_words
 
-from vocab_tutor.ai.generator import CHECK_SAVED_ENTRIES, EDIT_DONE, FILTER_SAVED_ENTRIES
+from vocab_tutor.ai.prompts import CHECK_SAVED_ENTRIES, EDIT_DONE, FILTER_SAVED_ENTRIES
 from vocab_tutor.decks.drafts import DeckDraft
 from vocab_tutor.decks.editor import SavedDeckEditor
 from vocab_tutor.decks.formats import GenerationError, validate_photo_deck

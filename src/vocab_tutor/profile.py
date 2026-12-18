@@ -4,12 +4,10 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from vocab_tutor.core.answers import ARTICLES as ARTICLES
 from vocab_tutor.core.answers import LIMIT
-from vocab_tutor.core.answers import grade_answer as grade_answer
-from vocab_tutor.core.answers import normalized as normalized
 from vocab_tutor.core.recall import confirmed_word_ids
-from vocab_tutor.core.review import Review, Session
+from vocab_tutor.core.review import Review
+from vocab_tutor.core.session import Session
 from vocab_tutor.decks.catalog import DeckCatalog
 from vocab_tutor.languages.verbs import VerbFeedback
 from vocab_tutor.storage.migrations import connect
@@ -19,11 +17,14 @@ from vocab_tutor.storage.store import Store
 class Profile:
     def __init__(self, path: str | Path, user_id: int = 1):
         self.conn = connect(path)
-        self.store = Store(self.conn)
-        self.user_id = user_id
-
-        self.decks = DeckCatalog(self.store, user_id)
-        self.review = Review(self.decks)
+        try:
+            self.store = Store(self.conn)
+            self.user_id = user_id
+            self.decks = DeckCatalog(self.store, user_id)
+            self.review = Review(self.decks)
+        except Exception:
+            self.close()
+            raise
 
     def close(self) -> None:
         self.conn.close()

@@ -15,7 +15,8 @@ from vocab_tutor.decks.drafts import DeckDraft
 from vocab_tutor.decks.editor import SavedDeckEditor
 from vocab_tutor.decks.examples import fill_word_example
 from vocab_tutor.decks.formats import validate_photo_deck
-from vocab_tutor.languages.verbs import VERBS_BY_LEMMA, VerbFeedback, additional_tenses, conjugation_card
+from vocab_tutor.languages.dutch.verbs import VERBS_BY_LEMMA, additional_tenses, conjugation_card
+from vocab_tutor.languages.verbs import VerbFeedback
 from vocab_tutor.profile import Profile
 
 

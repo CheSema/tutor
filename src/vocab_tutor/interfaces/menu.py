@@ -3,7 +3,7 @@
 import json
 import re
 
-from vocab_tutor.core.answers import normalized
+from vocab_tutor.core.text import normalized
 from vocab_tutor.decks.drafts import DeckDraft
 from vocab_tutor.decks.editor import SavedDeckEditor, revision
 from vocab_tutor.decks.formats import GenerationError, clean

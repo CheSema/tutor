@@ -1,0 +1,40 @@
+"""Built-in Dutch words for new profiles."""
+
+STARTER_SETS = {
+    "Everyday words": (
+        ("het water", "the water"),
+        ("de sleutel", "the key"),
+        ("de deur", "the door"),
+        ("het raam", "the window"),
+        ("de tafel", "the table"),
+        ("de stoel", "the chair"),
+        ("het brood", "the bread"),
+        ("de tas", "the bag"),
+        ("de jas", "the coat"),
+        ("het geld", "the money"),
+    ),
+    "Places and transport": (
+        ("het station", "the train station"),
+        ("de trein", "the train"),
+        ("de halte", "the stop (bus or tram)"),
+        ("de fiets", "the bicycle"),
+        ("de straat", "the street"),
+        ("de winkel", "the shop"),
+        ("het park", "the park"),
+        ("de school", "the school"),
+        ("de bibliotheek", "the library"),
+        ("het ziekenhuis", "the hospital"),
+    ),
+    "Everyday actions": (
+        ("bellen", "to call (by phone)"),
+        ("betalen", "to pay"),
+        ("kopen", "to buy"),
+        ("vragen", "to ask"),
+        ("wachten", "to wait"),
+        ("openen", "to open something"),
+        ("sluiten", "to close something"),
+        ("helpen", "to help"),
+        ("zoeken", "to look for something"),
+        ("vinden", "to find something"),
+    ),
+}

@@ -8,7 +8,8 @@ from contextlib import closing
 from pathlib import Path
 from tempfile import NamedTemporaryFile
 
-from vocab_tutor.core.answers import SKILL, normalized
+from vocab_tutor.core.answers import SKILL
+from vocab_tutor.core.text import normalized
 from vocab_tutor.decks.examples import fill_word_example
 from vocab_tutor.profile import Profile
 from vocab_tutor.storage.cards import save_card_override

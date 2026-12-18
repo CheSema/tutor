@@ -3,7 +3,7 @@
 from dataclasses import dataclass
 from html import escape
 
-from vocab_tutor.core.answers import normalized
+from vocab_tutor.core.text import normalized
 from vocab_tutor.languages.tables import verb_table
 from vocab_tutor.locales.messages import say
 

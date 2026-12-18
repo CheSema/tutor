@@ -7,9 +7,10 @@ from contextlib import closing
 from itertools import batched
 from pathlib import Path
 
-from vocab_tutor.ai.generator import DeckGenerator, GenerationError
+from vocab_tutor.ai.generator import DeckGenerator
 from vocab_tutor.config import AISettings
 from vocab_tutor.decks.examples import fill_word_example
+from vocab_tutor.decks.formats import GenerationError
 from vocab_tutor.storage.migrations import connect as open_database
 
 BATCH_SIZE = 36

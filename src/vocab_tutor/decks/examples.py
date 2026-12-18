@@ -2,7 +2,7 @@
 
 import re
 
-from vocab_tutor.core.answers import normalized
+from vocab_tutor.core.text import normalized
 
 
 def _fold(text):

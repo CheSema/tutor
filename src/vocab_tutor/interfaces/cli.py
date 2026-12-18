@@ -6,11 +6,9 @@ import argparse
 import asyncio
 from pathlib import Path
 
-from vocab_tutor.ai.generator import DeckGenerator
 from vocab_tutor.config import AISettings, TelegramSettings
 from vocab_tutor.decks.starter import seed_words
 from vocab_tutor.interfaces.menu import Menu
-from vocab_tutor.interfaces.telegram import run_telegram
 from vocab_tutor.profile import Profile
 
 
@@ -26,6 +24,15 @@ def main() -> None:
                         help="Use the database deck without importing the bundled starter.")
     args = parser.parse_args()
     if args.telegram:
+        from vocab_tutor.ai.generator import DeckGenerator
+        from vocab_tutor.interfaces.telegram import run_telegram
+
+        try:
+            import aiogram  # noqa: F401
+        except ModuleNotFoundError as exc:
+            if exc.name != "aiogram":
+                raise
+            parser.error("Telegram support requires the [telegram] extra. Run pip install '.[telegram]'.")
         try:
             telegram = TelegramSettings.load()
             ai = AISettings.load(args.db)

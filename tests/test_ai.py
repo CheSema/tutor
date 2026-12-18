@@ -12,7 +12,8 @@ from unittest.mock import patch
 
 from support import photo_draft, run_inline
 
-from vocab_tutor.ai.generator import CHECK_SAVED_ENTRIES, EDIT_DONE, FILTER_SAVED_ENTRIES, DeckGenerator
+from vocab_tutor.ai.generator import DeckGenerator
+from vocab_tutor.ai.prompts import CHECK_SAVED_ENTRIES, EDIT_DONE, FILTER_SAVED_ENTRIES
 from vocab_tutor.ai.providers.chat import ChatClient
 from vocab_tutor.ai.providers.codex import CodexClient
 from vocab_tutor.ai.quota import Quota

@@ -6,7 +6,8 @@ import json
 from collections import defaultdict
 from typing import TYPE_CHECKING
 
-from vocab_tutor.core.answers import SKILL, normalized
+from vocab_tutor.core.answers import SKILL
+from vocab_tutor.core.text import normalized
 from vocab_tutor.decks.examples import fill_word_example, validate_word_example
 from vocab_tutor.languages.verbs import form_labels, verb_from_entry, verb_language
 from vocab_tutor.locales.messages import say

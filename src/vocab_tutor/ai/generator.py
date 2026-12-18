@@ -25,7 +25,7 @@ from vocab_tutor.ai.prompts import (
 from vocab_tutor.ai.providers.chat import ChatClient
 from vocab_tutor.ai.quota import Quota
 from vocab_tutor.config import AISettings
-from vocab_tutor.core.answers import normalized
+from vocab_tutor.core.text import normalized
 from vocab_tutor.decks.examples import validate_word_example
 from vocab_tutor.decks.formats import (
     COPY_SCHEMA,

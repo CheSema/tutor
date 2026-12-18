@@ -3,34 +3,22 @@
 from __future__ import annotations
 
 import json
-from collections import Counter, deque
+from collections import deque
 from copy import deepcopy
-from dataclasses import asdict, dataclass, field
 
-from vocab_tutor.core.answers import ARTICLE_PROMPT, ARTICLES, LIMIT, SKILL, AnswerTarget, normalized
+from vocab_tutor.core.answers import LIMIT, SKILL, AnswerTarget
 from vocab_tutor.core.recall import ONE_DAY, confirmed_word_ids, recall_history
+from vocab_tutor.core.session import Session
+from vocab_tutor.core.text import normalized
 from vocab_tutor.decks.catalog import DeckCatalog
+from vocab_tutor.languages.dutch.grading import ARTICLE_PROMPT, ARTICLES
 from vocab_tutor.languages.english.verbs import EnglishVerb, display_prompt
 from vocab_tutor.languages.verbs import VerbFeedback, find_verb, form_labels, verb_language
 from vocab_tutor.locales.messages import button, say
-from vocab_tutor.storage.cards import ACTIVE_VERB, review_card
-from vocab_tutor.storage.store import _iso, _now
+from vocab_tutor.storage.cards import review_card
+from vocab_tutor.storage.reviews import ReviewStore
 
 RECALL_INDICATORS = "○◔◑◕●"
-
-
-@dataclass
-class Session:
-    queue: deque[int]
-    shown: int = 0
-    paused: bool = False
-    seen: set[int] = field(default_factory=set)
-    counts: Counter[str] = field(default_factory=Counter)
-    verbs: bool = False
-    numeric: bool = False
-    collection: tuple[str, str] | None = None
-    correction: AnswerTarget | None = None
-    article_word: str | None = None
 
 
 class Review:
@@ -39,46 +27,11 @@ class Review:
         self.conn = decks.conn
         self.user_id = decks.user_id
         self.store = decks.store
-        row = self.conn.execute(
-            "SELECT state FROM pilot_sessions WHERE user_id = ?", (self.user_id,),
-        ).fetchone()
-        self.session = None
-        if row:
-            state = json.loads(row["state"])
-            correction = state.get("correction")
-            target = None
-            if correction is not None:
-                target = AnswerTarget(**correction, variants=tuple(state.get("correction_variants", ())))
-            self.session = Session(
-                queue=deque(state["queue"]), shown=state["shown"], paused=state["paused"],
-                seen=set(state["seen"]), counts=Counter(state["counts"]),
-                verbs=state.get("verbs", False), numeric=state.get("numeric", False),
-                collection=tuple(state["collection"]) if state.get("collection") else None,
-                correction=target, article_word=state.get("article_word"),
-            )
+        self.history = ReviewStore(self.conn, self.user_id)
+        self.session = self.history.load_session()
 
     def _save_session(self, session: Session | None) -> None:
-        if session is None:
-            self.conn.execute("DELETE FROM pilot_sessions WHERE user_id = ?", (self.user_id,))
-            return
-        state = {
-            "queue": list(session.queue), "shown": session.shown, "paused": session.paused,
-            "seen": sorted(session.seen), "counts": dict(session.counts),
-            "verbs": session.verbs, "numeric": session.numeric, "collection": session.collection,
-        }
-        if session.article_word is not None:
-            state["article_word"] = session.article_word
-        if session.correction is not None:
-            correction = asdict(session.correction)
-            variants = correction.pop("variants")
-            state["correction"] = correction
-            if variants:
-                state["correction_variants"] = variants
-        self.conn.execute(
-            """INSERT INTO pilot_sessions (user_id, state) VALUES (?, ?)
-               ON CONFLICT (user_id) DO UPDATE SET state = excluded.state""",
-            (self.user_id, json.dumps(state)),
-        )
+        self.history.save_session(session)
 
     def _set_session(self, session: Session | None) -> None:
         with self.conn:
@@ -88,12 +41,7 @@ class Review:
     def verb_progress(self) -> str:
         language = self.decks.study_language
         stored_language = verb_language(language)
-        rows = self.conn.execute(
-            f"""SELECT v.form, v.word_id FROM pilot_verb_forms v
-                JOIN words w ON w.id = v.word_id WHERE w.user_id = ? AND w.language = ?
-                AND {ACTIVE_VERB}""",
-            (self.user_id, stored_language),
-        ).fetchall()
+        rows = self.history.verbs(stored_language)
         if not rows:
             return ""
         confirmed = confirmed_word_ids(self.conn, self.user_id, stored_language)
@@ -108,27 +56,9 @@ class Review:
 
     def _available(self, collection: tuple[str, str] | None = None, *,
                    verbs_only: bool = False, due_only: bool = True, limit: int = -1):
-        source, unit = collection if collection else (None, None)
-        cutoff = _iso(_now()) if due_only else None
-        language = self.decks.study_language
-        forms = verb_language(language)
-        return self.conn.execute(
-            f"""SELECT f.word_id, f.reps, w.language FROM fsrs_cards f
-                JOIN words w ON w.id = f.word_id
-                LEFT JOIN pilot_verb_forms v ON v.word_id = w.id
-                WHERE w.user_id = :user_id AND w.language IN (:words, :forms)
-                  AND (w.language = :language OR v.word_id IS NOT NULL)
-                  AND f.direction = :skill AND (:cutoff IS NULL OR f.due_at <= :cutoff)
-                  AND (
-                      EXISTS (SELECT 1 FROM pilot_sources p WHERE p.word_id = w.id
-                              AND (:source IS NULL OR (p.source = :source AND p.unit = :unit)))
-                      OR (:source IS NULL AND v.word_id IS NOT NULL AND {ACTIVE_VERB})
-                  )
-                ORDER BY f.reps = 0, f.lapses DESC, f.due_at, f.word_id
-                LIMIT :limit""",
-            {"user_id": self.user_id, "words": forms if verbs_only else language, "forms": forms,
-             "language": language, "skill": SKILL, "cutoff": cutoff, "source": source, "unit": unit, "limit": limit},
-        ).fetchall()
+        return self.history.available(
+            self.decks.study_language, collection, verbs_only=verbs_only, due_only=due_only, limit=limit,
+        )
 
     def start(self, collection: tuple[str, str] | None = None, *, verbs: bool = False) -> str:
         if self.session is not None:
@@ -215,20 +145,15 @@ class Review:
         target_answer, form = card["answer"], card["form"]
         variants = tuple(json.loads(card["variants"])) if card["variants"] else ()
         target = AnswerTarget(target_answer, card_language, form, variants)
-        if text is None:
-            outcome, feedback = "revealed", say(language, "Answer: {answer}.", answer=target_answer)
-        elif is_verb or card_language == "en":
-            if target.matches(text):
-                outcome, feedback = "correct", say(language, "✓ Correct.")
-            else:
-                outcome, feedback = "incorrect", say(language, "Answer: {answer}.", answer=target_answer)
-        else:
-            outcome, feedback = target.grade_dutch(text)
-            if outcome == "missing_article":
-                pending = deepcopy(session)
-                pending.article_word = answer
-                self._set_session(pending)
-                return self.question()
+        outcome, feedback = target.evaluate(text)
+        if outcome == "missing_article":
+            pending = deepcopy(session)
+            pending.article_word = answer
+            self._set_session(pending)
+            return self.question()
+        if feedback is None:
+            feedback = (say(language, "✓ Correct.") if outcome == "correct"
+                        else say(language, "Answer: {answer}.", answer=target_answer))
         grade = "good" if outcome == "correct" else "again"
         event = f"pilot:{outcome}"
         scored = word_id not in session.seen
@@ -246,10 +171,7 @@ class Review:
             entry = find_verb(self.conn, self.user_id, language, lemma)
             if entry is not None:
                 if session.queue:
-                    revealed_ids = {row["id"] for row in self.conn.execute(
-                        "SELECT id FROM words WHERE user_id = ? AND language = ? AND term LIKE ?",
-                        (self.user_id, card_language, f"{lemma}:%"),
-                    )}
+                    revealed_ids = self.history.related_forms(card_language, lemma)
                     session.queue = deque(card_id for card_id in session.queue if card_id not in revealed_ids)
 
         if grade == "again" and normalized(target.text):
@@ -314,14 +236,7 @@ class Review:
         language = self.decks.study_language
         available = [row for row in self._available() if row["language"] == language]
         due = sum(row["reps"] > 0 for row in available)
-        rows = self.conn.execute(
-            """SELECT r.exercise_type, COUNT(*) AS n FROM review_log r
-               JOIN words w ON w.id = r.word_id WHERE w.user_id = ? AND w.language = ?
-                 AND r.direction = ? AND r.exercise_type LIKE 'pilot:%'
-               GROUP BY r.exercise_type""",
-            (self.user_id, language, SKILL),
-        )
-        counts = {r["exercise_type"]: r["n"] for r in rows}
+        counts = self.history.counts(language)
         if language == "en":
             mistakes = say(language, "Errors: {count}", count=counts.get("pilot:incorrect", 0))
         else:
