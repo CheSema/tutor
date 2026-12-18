@@ -7,6 +7,7 @@ WELCOME_STEPS = (
     "• Language — choose what to study.\n"
     "• Review — words and forms. Verbs — forms only. Chapters & lessons — choose a deck.\n"
     "• Type your answer in the language you’re studying. Stuck? Tap Don’t know or type dnk.\n"
+    "• Mistakes revisits recent misses. Focus gives short exercises based on them.\n"
     "• Manage decks — find a card by word or translation, create and edit decks."
 )
 
@@ -19,6 +20,8 @@ SAVED_EDIT_HELP = (
 
 
 RUSSIAN_BUTTONS = {
+    "Import": "Импорт", "Export": "Экспорт", "Merge": "Объединить", "Duplicates": "Дубли",
+    "Mistakes": "Ошибки", "Focus": "Практика", "Hints": "Подсказки",
     "Review": "Повторить",
     "Verbs": "Глаголы",
     "Chapters & lessons": "Главы и уроки",
@@ -50,7 +53,7 @@ RUSSIAN_BUTTONS = {
 
 RUSSIAN_COMMANDS = {label.casefold(): command.casefold() for command, label in RUSSIAN_BUTTONS.items()}
 
-RUSSIAN_SOURCES = {"English A1": "Английский A1", "AI decks": "Колоды ИИ", "AI verb decks": "Глаголы от ИИ"}
+RUSSIAN_SOURCES = {"My decks": "Мои колоды", "English A1": "Английский A1", "AI decks": "Колоды ИИ", "AI verb decks": "Глаголы от ИИ"}
 RUSSIAN_STARTER_SETS = {
     "Family and home": "Семья и дом",
     "School": "Школа",
@@ -59,11 +62,42 @@ RUSSIAN_STARTER_SETS = {
 }
 
 RUSSIAN_TEXT = {
+    "Download failed. Please try again.": "Не удалось загрузить файл. Попробуй ещё раз.",
+    "Use Tutor JSON or one prompt | answer per line, up to 1000 cards and 1 MiB.": "Пришли JSON Tutor или строки вопрос | ответ. До 1000 карточек и 1 МиБ.",
+    "Check the course and Tutor file version.": "Проверь язык курса и версию файла Tutor.",
+    "Choose Import before sending a deck.": "Перед отправкой колоды выбери «Импорт».",
+    "Send a .tsv or .json file up to 1 MiB.": "Пришли файл .tsv или .json до 1 МиБ.",
+    "Send a Tutor JSON or TSV file, or paste one prompt | answer per line.": "Пришли JSON Tutor, TSV или текст. Каждая строка — вопрос | ответ.",
+    "No cards found.": "Карточек пока нет.",
+    "New set · {n} cards": "Новая колода · карточек {n}",
+    "Duplicates skipped · {n}. First occurrence wins.": "Пропущено дублей · {n}. Остаётся первый вариант.",
+    "Send a new name to save a copy, or Cancel.": "Пришли название новой колоды для сохранения или нажми «Отмена».",
+    "Repeated cards · {n}": "Повторяющихся карточек · {n}",
+    "Saved {name} · {n} cards.": "Сохранено «{name}» · карточек {n}.",
+    "Choose one set number.": "Пришли номер одной колоды.",
+    "Choose two or more set numbers, e.g. 1 3.": "Пришли номера двух или нескольких колод, например 1 3.",
+    "You need at least two sets to merge.": "Для объединения нужны хотя бы две колоды.",
+    "Ready to revisit · {n}. Choose Review whenever you like. /hints": "К повторению готово карточек: {n}. Можно вернуться к ним в удобное время. /hints",
+    "Hints off. Use /hints to turn them back on.": "Подсказки выключены. Включить снова — /hints.",
+    "Hints on · only inside the welcome message, at most once a day.": "Подсказки включены. Только в приветствии, максимум раз в сутки.",
+    "First attempts · words and verbs": "С первой попытки · слова и глаголы",
+    "Last 7 days · {value}": "За 7 дней · {value}",
+    "Previous 7 days · {value}": "Предыдущие 7 дней · {value}",
+    "Answers per day · oldest first": "Ответов по дням · от ранних к последним",
+    "Review forecast · studied cards": "План повторений · знакомые карточки",
+    "Now {due} · next 24 h {tomorrow} · days 2–7 {later}": "Сейчас {due} · за ближайшие сутки {tomorrow} · со 2-го по 7-й день {later}",
+    "Most missed · 30 days, including practice": "Частые ошибки · за 30 дней с практикой",
+    "Spelling · {hint}": "Написание · {hint}",
+    "Finish the open round first.": "Сначала заверши текущий подход.",
+    "No recent mistakes to practise here yet.": "Сейчас нет ошибок для отработки.",
+    "Extra practice · your schedule stays the same.": "Тренировка без изменения расписания.",
+    "Extra practice · {correct}/{total} correct on the first try. Schedule unchanged.": "Тренировка · с первой попытки {correct} из {total}. Расписание не изменилось.",
     WELCOME_INTRO: "Привет! Я Тьютор. Помогу учить английский и нидерландский.",
     WELCOME_STEPS: (
         "• «Язык» — выбери, что учить.\n"
         "• «Повторить» — слова и формы. «Глаголы» — только формы. «Главы и уроки» — выбор колоды.\n"
         "• Пиши ответ на изучаемом языке. Если не знаешь, нажми «Не знаю» или напиши dnk.\n"
+        "• «Ошибки» — ещё раз пройти сложные карточки. «Практика» — короткие задания по ошибкам.\n"
         "• В «Управлении колодами» можно найти карточку по слову или переводу, создать и править колоды."
     ),
     "Choose what to do with your decks.": "Выбери действие с колодами.",

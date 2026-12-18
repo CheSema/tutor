@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.3.0
+
+- Practise recent mistakes and targeted exercises separately from scheduled reviews.
+- Compare weekly accuracy, inspect difficult cards and see the review forecast.
+- Toggle quiet hints inside the welcome reply.
+- Import, export, merge and check decks for duplicates in both courses.
+
 ## 0.2.1
 
 - Support optional external notification workers and a private administrator socket.

@@ -281,47 +281,7 @@ class SavedDeckEditor:
                 self.profile.decks.save_verb_set(
                     self.language, collection[1], list(staged_verbs.values()), source=collection[0],
                 )
-            words = self.conn.execute(
-                """SELECT id, language, key, prompt, answer, numeral FROM pilot_card_defaults
-                   WHERE user_id = ? AND language IN (?, ?)""",
-                (self.profile.user_id, self.language, verb_language(self.language)),
-            ).fetchall()
-            by_id = {word["id"]: dict(word) for word in words}
-            by_key = {(word["language"], normalized(word["key"])): word["id"] for word in words}
-            kept = set()
-            for card in draft["cards"]:
-                key = card["language"], normalized(card["key"])
-                word_id = card["id"] or by_key.get(key)
-                if word_id is None:
-                    if card["language"] != self.language:
-                        raise GenerationError("A verb form is missing. Cancel and reopen the editor.")
-                    word = self.profile.store.add_word(
-                        self.profile.user_id, card["language"], card["answer"], card["prompt"],
-                        initial_skill=SKILL, commit=False, check_duplicate=False,
-                    )
-                    word_id = word.id
-                    by_key[key] = word_id
-                    by_id[word_id] = {"prompt": word.translation, "answer": word.term, "numeral": None}
-                if word_id not in by_id:
-                    raise GenerationError("A copied card is no longer available. Cancel and reopen the editor.")
-                if word_id in kept:
-                    raise GenerationError("This edit would add the same card twice.")
-                kept.add(word_id)
-                self._attach(collection, word_id)
-                base = by_id[word_id]
-                numeral = base["numeral"] if collection[0] == "Numbers" else None
-                variants = card.get("variants", ())
-                if not variants and (card["prompt"], card["answer"]) == (
-                    numeral or base["prompt"], base["answer"],
-                ):
-                    self.conn.execute(
-                        "DELETE FROM pilot_set_card_text WHERE word_id = ? AND source = ? AND unit = ?",
-                        (word_id, *collection),
-                    )
-                else:
-                    save_card_override(self.conn, word_id, collection, card["prompt"], card["answer"], variants)
-                if card.get("example") and card["language"] == self.language:
-                    fill_word_example(self.conn, word_id, card["prompt"], card["answer"], card["example"])
+            kept = self._write_cards(collection, draft['cards'])
             self._detach(collection, {card["id"] for card in self.cards(collection)} - kept)
             if destination != collection:
                 self.conn.executemany(
@@ -331,3 +291,60 @@ class SavedDeckEditor:
             drafts.delete_in_transaction(self.language)
         old_ids = {card["id"] for card in before}
         return len(kept - old_ids), len(old_ids - kept)
+
+    def _write_cards(self, collection, cards):
+        words = self.conn.execute(
+            """SELECT id, language, key, prompt, answer, numeral FROM pilot_card_defaults
+               WHERE user_id = ? AND language IN (?, ?)""",
+            (self.profile.user_id, self.language, verb_language(self.language)),
+        ).fetchall()
+        by_id = {word["id"]: dict(word) for word in words}
+        by_key = {(word["language"], normalized(word["key"])): word["id"] for word in words}
+        kept = set()
+        for card in cards:
+            key = card["language"], normalized(card["key"])
+            word_id = card["id"] or by_key.get(key)
+            if word_id is None:
+                if card["language"] != self.language:
+                    raise GenerationError("A verb form is missing. Cancel and reopen the editor.")
+                word = self.profile.store.add_word(
+                    self.profile.user_id, card["language"], card["answer"], card["prompt"],
+                    initial_skill=SKILL, commit=False, check_duplicate=False,
+                )
+                word_id = word.id
+                by_key[key] = word_id
+                by_id[word_id] = {"prompt": word.translation, "answer": word.term, "numeral": None}
+            if word_id not in by_id:
+                raise GenerationError("A copied card is no longer available. Cancel and reopen the editor.")
+            if word_id in kept:
+                raise GenerationError("This edit would add the same card twice.")
+            kept.add(word_id)
+            self._attach(collection, word_id)
+            base = by_id[word_id]
+            numeral = base["numeral"] if collection[0] == "Numbers" else None
+            variants = card.get("variants", ())
+            if not variants and (card["prompt"], card["answer"]) == (
+                numeral or base["prompt"], base["answer"],
+            ):
+                self.conn.execute(
+                    "DELETE FROM pilot_set_card_text WHERE word_id = ? AND source = ? AND unit = ?",
+                    (word_id, *collection),
+                )
+            else:
+                save_card_override(self.conn, word_id, collection, card["prompt"], card["answer"], variants)
+            if card.get("example") and card["language"] == self.language:
+                fill_word_example(self.conn, word_id, card["prompt"], card["answer"], card["example"])
+        return kept
+
+    def create(self, name, cards):
+        collection = ("My decks", clean(name, 42))
+        with self.conn:
+            self.conn.execute("BEGIN IMMEDIATE")
+            if collection in self.profile.collections():
+                raise GenerationError("A set with that name already exists.")
+            entries = {c["verb"]["answer"]: c["verb"] for c in cards if "verb" in c}
+            if entries:
+                catalog = self.profile.decks
+                catalog._install_verbs(self.language, catalog.register_verbs(self.language, entries.values()))
+            self._write_cards(collection, cards)
+        return collection

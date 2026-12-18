@@ -18,3 +18,5 @@ class Session:
     collection: tuple[str, str] | None = None
     correction: AnswerTarget | None = None
     article_word: str | None = None
+    mode: str = ""
+    tasks: dict = field(default_factory=dict)

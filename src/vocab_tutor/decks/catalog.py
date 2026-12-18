@@ -109,6 +109,10 @@ class DeckCatalog:
         return added, attached
 
     def save_verb_set(self, language, name, entries, *, source: str = VERB_DECK_SOURCE):
+        verbs = self.register_verbs(language, entries)
+        return self._install_verbs(language, verbs, (source, name))
+
+    def register_verbs(self, language, entries):
         starters = starter_verbs(language)
         self._install_verbs(language, tuple(starters.values()))
         verbs = []
@@ -122,7 +126,7 @@ class DeckCatalog:
                 (self.user_id, language, lemma, json.dumps(entry, ensure_ascii=False)),
             )
             verbs.append(find_verb(self.conn, self.user_id, language, lemma))
-        return self._install_verbs(language, verbs, (source, name))
+        return verbs
 
     def collections(self, language: str | None = None) -> list[tuple[str, str]]:
         language = language or self.study_language

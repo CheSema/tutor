@@ -7,6 +7,7 @@ from collections import deque
 from copy import deepcopy
 
 from vocab_tutor.core.answers import LIMIT, SKILL, AnswerTarget
+from vocab_tutor.core.practice import build_round, practice_target, statistics
 from vocab_tutor.core.recall import ONE_DAY, confirmed_word_ids, recall_history
 from vocab_tutor.core.session import Session
 from vocab_tutor.core.text import normalized
@@ -16,6 +17,7 @@ from vocab_tutor.languages.english.verbs import EnglishVerb, display_prompt
 from vocab_tutor.languages.verbs import VerbFeedback, find_verb, form_labels, verb_language
 from vocab_tutor.locales.messages import button, say
 from vocab_tutor.storage.cards import review_card
+from vocab_tutor.storage.learning import remember_collection
 from vocab_tutor.storage.reviews import ReviewStore
 
 RECALL_INDICATORS = "○◔◑◕●"
@@ -77,6 +79,15 @@ class Review:
         self._set_session(Session(deque(queue), verbs=verbs, numeric=numeric, collection=collection))
         return self.question()
 
+    def start_extra(self, mode):
+        if self.session is not None:
+            return say(self.decks.study_language, "Finish the open round first.")
+        session = build_round(self, mode)
+        if not session:
+            return say(self.decks.study_language, "No recent mistakes to practise here yet.")
+        self._set_session(session)
+        return say(self.decks.study_language, "Extra practice · your schedule stays the same.") + "\n\n" + self.question()
+
     def question(self) -> str:
         session = self.session
         if session is None or session.paused:
@@ -86,6 +97,9 @@ class Review:
             return self._correction_prompt(session.correction)
         if session.article_word is not None:
             return ARTICLE_PROMPT
+        if session.mode:
+            prompt = session.tasks[str(session.queue[0])]["prompt"]
+            return f"{session.shown+1}/{len(session.tasks)} · {prompt}"
         card = review_card(self.conn, session.queue[0], session.collection, numeric=session.numeric)
         prompt = card["prompt"]
         if card["language"] == "en-verbs":
@@ -145,6 +159,9 @@ class Review:
         target_answer, form = card["answer"], card["form"]
         variants = tuple(json.loads(card["variants"])) if card["variants"] else ()
         target = AnswerTarget(target_answer, card_language, form, variants)
+        if session.mode:
+            target = practice_target(session.tasks[str(word_id)])
+            target_answer, form = target.text, target.form
         outcome, feedback = target.evaluate(text)
         if outcome == "missing_article":
             pending = deepcopy(session)
@@ -178,7 +195,10 @@ class Review:
             session.correction = target
         next_session = session if session.queue or session.correction is not None else None
         with self.conn:
-            if scored:
+            if session.mode:
+                self.store.log_practice(word_id, grade, f"extra:{session.mode}:{outcome}", text, commit=False)
+            elif scored:
+                remember_collection(self.conn, word_id, session.collection)
                 floor = ONE_DAY if grade == "good" else None
                 self.store.record_review(
                     word_id, grade, event, text, direction=SKILL, commit=False,
@@ -210,6 +230,10 @@ class Review:
         mistakes = say(language, "Errors: {count}", count=session.counts["incorrect"] + articles)
         if articles:
             mistakes += " · " + say(language, "Article errors: {count}", count=articles)
+
+        if session.mode:
+            return say(language, "Extra practice · {correct}/{total} correct on the first try. Schedule unchanged.",
+                       correct=session.counts["correct"], total=session.shown)
 
         cards = self._available(session.collection, verbs_only=session.verbs, due_only=False)
         languages = {card["language"] for card in cards}
@@ -248,4 +272,5 @@ class Review:
             say(language, "Scheduled attempts: {count} · {mistakes}", count=sum(counts.values()), mistakes=mistakes),
         ))
         verbs = self.verb_progress()
-        return f"{words}\n\n{verbs}" if verbs else words
+        summary = f"{words}\n\n{verbs}" if verbs else words
+        return statistics(self) + "\n\n" + summary

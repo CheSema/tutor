@@ -16,6 +16,7 @@ from vocab_tutor.core.text import normalized
 from vocab_tutor.decks.drafts import DeckDraft
 from vocab_tutor.decks.editor import SavedDeckEditor
 from vocab_tutor.decks.formats import GenerationError, clean, validate_deck
+from vocab_tutor.interfaces import transfer
 from vocab_tutor.interfaces.deck_view import draft_preview, saved_preview
 from vocab_tutor.interfaces.menu import LANGUAGE_PICKER, Menu
 from vocab_tutor.languages.dutch.numbers import dutch_number_deck
@@ -170,6 +171,8 @@ async def compose_reply(
     language = profile.study_language
     command = current.command(text)
     tr = current.text
+    if transfer.active(current) and not pending and not profile.session:
+        return current.reply(text), current.buttons()
     saved = current.saved_edit() if pending else None
     search = current.card_search_request(text, command, pending=pending is not None)
     if search is not None:

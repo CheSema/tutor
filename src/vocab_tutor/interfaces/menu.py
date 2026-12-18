@@ -3,10 +3,13 @@
 import json
 import re
 
+from vocab_tutor.core.practice import reminder
 from vocab_tutor.core.text import normalized
 from vocab_tutor.decks.drafts import DeckDraft
 from vocab_tutor.decks.editor import SavedDeckEditor, revision
 from vocab_tutor.decks.formats import GenerationError, clean
+from vocab_tutor.decks.transfer import DeckFile
+from vocab_tutor.interfaces import transfer
 from vocab_tutor.interfaces.deck_view import saved_preview
 from vocab_tutor.languages.verbs import VerbFeedback
 from vocab_tutor.locales.messages import (
@@ -21,6 +24,7 @@ from vocab_tutor.locales.messages import (
     unit_title,
 )
 from vocab_tutor.profile import Profile
+from vocab_tutor.storage.learning import hints_enabled, set_hints
 
 LANGUAGE_PICKER = [("", code) for code in LANGUAGES]
 RENAME_CHOOSE = ("", "rename_choose")
@@ -89,7 +93,9 @@ class Menu:
         if self.selection == LANGUAGE_PICKER:
             return ("Nederlands", "English", "Back")
         if self.selection == MANAGE_DECKS:
-            return ("Make deck", "Edit set", "Rename set", "Delete set", "Find card", "Back")
+            return ("Make deck", "Edit set", "Rename set", "Delete set", "Find card", *transfer.ACTIONS, "Back")
+        if transfer.active(self):
+            return ("Cancel",)
         if self.selection is not None:
             if self.finding_card:
                 return ("Back",)
@@ -98,7 +104,8 @@ class Menu:
             if self.selection and self.selection[0] in (RENAME_CHOOSE, RENAME_NAME, EDIT_CHOOSE, DELETE_CHOOSE):
                 return ("Back",)
             return ("Rename set", "Edit set", "Delete set", "Back")
-        return ("Review", "Verbs", "Chapters & lessons", "Progress", "Language", "Manage decks")
+        return ("Review", "Verbs", "Chapters & lessons", "Mistakes", "Focus", "Progress",
+                "Language", "Manage decks", "Hints")
 
     @property
     def finding_card(self):
@@ -307,10 +314,18 @@ class Menu:
 
     def handle(self, text: str) -> str:
         reply = self.reply(text)
+        if isinstance(reply, DeckFile):
+            return reply.data.decode()
         return reply.plain_text() if isinstance(reply, VerbFeedback) else reply
 
-    def reply(self, text: str) -> str | VerbFeedback:
+    def reply(self, text: str) -> str | VerbFeedback | DeckFile:
         command = self.command(text)
+        if not self.profile.session and (transfer.active(self) or
+                command.lstrip("/").title() in transfer.ACTIONS) and not DeckDraft(self.profile).load():
+            try:
+                return transfer.reply(self, text, command)
+            except GenerationError as exc:
+                return exc.localized(self.profile.study_language)
         request = self.card_search_request(text, command)
         if request is not None:
             return self.open_card_search(request, pending=DeckDraft(self.profile).load() is not None)
@@ -328,11 +343,20 @@ class Menu:
             if self.profile.review.session and not self.profile.review.session.paused:
                 return self.profile.review.question()
             if self.profile.review.session is None and self.selection is None:
-                return f"{self.text(WELCOME_INTRO)}\n\n{self.text(WELCOME_STEPS)}"
+                return f"{self.text(WELCOME_INTRO)}\n\n{self.text(WELCOME_STEPS)}" + reminder(self.profile)
             language = self.profile.study_language
             return self.text(LANGUAGES[language][1]) + " · " + " | ".join(
                 button(language, name) for name in self.buttons()
             )
+        if command in {"mistakes", "/mistakes", "focus", "/focus"} and (
+                not self.profile.session or command.startswith("/")):
+            self.select()
+            return self.profile.review.start_extra(command.lstrip("/"))
+        if command in {"hints", "/hints"} and not self.profile.session:
+            enabled = not hints_enabled(self.profile)
+            set_hints(self.profile, enabled)
+            return self.text("Hints on · only inside the welcome message, at most once a day." if enabled
+                             else "Hints off. Use /hints to turn them back on.")
         if command in {"review", "/review", "resume", "/resume"}:
             self.select()
             return self.profile.review.start()

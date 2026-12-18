@@ -21,6 +21,11 @@ class ReviewStore:
             "SELECT state FROM pilot_sessions WHERE user_id = ?", (self.user_id,),
         ).fetchone()
         if not row:
+            row = self.conn.execute(
+                "SELECT practice AS state FROM tutor_learning_v1 WHERE user_id=? AND practice IS NOT NULL",
+                (self.user_id,),
+            ).fetchone()
+        if not row:
             return None
         state = json.loads(row["state"])
         correction = state.get("correction")
@@ -32,10 +37,14 @@ class ReviewStore:
             seen=set(state["seen"]), counts=Counter(state["counts"]),
             verbs=state.get("verbs", False), numeric=state.get("numeric", False),
             collection=tuple(state["collection"]) if state.get("collection") else None,
+            mode=state.get("mode", ""), tasks=state.get("tasks", {}),
             correction=target, article_word=state.get("article_word"),
         )
 
     def save_session(self, session: Session | None) -> None:
+        if not session or not session.mode:
+            self.conn.execute("UPDATE tutor_learning_v1 SET practice=NULL WHERE user_id=? AND practice IS NOT NULL",
+                              (self.user_id,))
         if session is None:
             self.conn.execute("DELETE FROM pilot_sessions WHERE user_id = ?", (self.user_id,))
             return
@@ -52,6 +61,14 @@ class ReviewStore:
             state["correction"] = correction
             if variants:
                 state["correction_variants"] = variants
+        if session.mode:
+            state.update(mode=session.mode, tasks=session.tasks)
+            self.conn.execute(
+                """INSERT INTO tutor_learning_v1(user_id,practice) VALUES (?,?)
+                   ON CONFLICT(user_id) DO UPDATE SET practice=excluded.practice""",
+                (self.user_id, json.dumps(state)),
+            )
+            return
         self.conn.execute(
             """INSERT INTO pilot_sessions (user_id, state) VALUES (?, ?)
                ON CONFLICT (user_id) DO UPDATE SET state = excluded.state""",
@@ -64,7 +81,7 @@ class ReviewStore:
         cutoff = _iso(_now()) if due_only else None
         forms = verb_language(language)
         return self.conn.execute(
-            f"""SELECT f.word_id, f.reps, w.language FROM fsrs_cards f
+            f"""SELECT f.word_id, f.reps, f.due_at, w.language FROM fsrs_cards f
                 JOIN words w ON w.id = f.word_id
                 LEFT JOIN pilot_verb_forms v ON v.word_id = w.id
                 WHERE w.user_id = :user_id AND w.language IN (:words, :forms)

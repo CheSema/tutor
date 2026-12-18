@@ -11,7 +11,7 @@ from unittest.mock import AsyncMock, patch
 from aiogram import Bot
 from aiogram.client.session.base import BaseSession
 from aiogram.exceptions import TelegramNetworkError
-from aiogram.methods import SendChatAction, SendMessage
+from aiogram.methods import SendChatAction, SendDocument, SendMessage
 from aiogram.types import ReplyKeyboardMarkup, ReplyKeyboardRemove
 from support import open_profile, photo_draft, run_inline, save_words
 
@@ -46,7 +46,7 @@ class CapturedTelegram(BaseSession):
             if len(self.chat_actions) >= 2:
                 self.typing_refreshed.set()
             return True
-        if not isinstance(method, SendMessage):
+        if not isinstance(method, (SendMessage, SendDocument)):
             raise AssertionError(f"Unexpected Telegram method {type(method).__name__}")
         self.messages.append(method)
 
@@ -62,7 +62,7 @@ class FixtureBot(Bot):
 
     async def download(self, photo, *, timeout):
         self.downloads.append(photo.file_id)
-        return BytesIO(PNG_FIXTURE)
+        return BytesIO(getattr(self, "file_data", PNG_FIXTURE))
 
 
 class TelegramTests(IsolatedAsyncioTestCase):
@@ -107,6 +107,37 @@ class TelegramTests(IsolatedAsyncioTestCase):
         })
         return list(self.telegram.messages)
 
+    async def test_deck_file_requires_explicit_import_and_confirmation(self):
+        save_words(self.owner, "Trip", {"prompt": "поезд", "answer": "train"})
+        original = self.owner.collections()
+        await self.send(101, text="/export")
+        sent, = await self.send(101, text="1")
+        self.bot.file_data = sent.document.data
+        doc = dict(file_id="file", file_unique_id="unique", file_size=len(self.bot.file_data),
+                   file_name="tutor.json")
+        await self.send(101, document=doc)
+        await self.send(202, document=doc)
+        await self.send(101, text="Импорт")
+        await self.send(101, document=dict(doc, file_size=2000000))
+        self.assertEqual(self.bot.downloads, [])
+        preview, = await self.send(101, document=doc)
+        self.assertIn("train", preview.text)
+        self.assertEqual(self.bot.downloads, ["file"])
+        self.assertEqual(self.owner.collections(), original)
+        await self.send(101, text="Копия")
+        self.assertIn(("My decks", "Копия"), self.owner.collections())
+        self.generate.assert_not_awaited()
+
+    async def test_hint_is_one_silent_reply(self):
+        save_words(self.owner, "Test", *[dict(prompt=f"cue {i}", answer=f"word {i}") for i in range(5)])
+        with self.owner.conn:
+            self.owner.conn.execute("UPDATE fsrs_cards SET reps=1, due_at='2000-01-01'")
+        first, = await self.send(101, text="/start")
+        self.assertIn("/hints", first.text)
+        self.assertTrue(first.disable_notification)
+        second, = await self.send(101, text="/start")
+        self.assertNotIn("/hints", second.text)
+
     async def test_welcome_is_localized_and_start_resumes_current_question(self):
         reply, = await self.send(101, text="/start")
         self.assertIn("Привет! Я Тьютор.", reply.text)
@@ -124,13 +155,15 @@ class TelegramTests(IsolatedAsyncioTestCase):
             [[button.text for button in row] for row in home.reply_markup.keyboard],
             [
                 ["Повторить", "Глаголы", "Главы и уроки"],
-                ["Прогресс", "Язык", "Управление колодами"],
+                ["Ошибки", "Практика", "Прогресс"],
+                ["Язык", "Управление колодами", "Подсказки"],
             ],
         )
         management, = await self.send(101, text="Управление колодами")
         self.assertEqual(
             [button.text for row in management.reply_markup.keyboard for button in row],
-            ["Создать колоду", "Править колоду", "Переименовать колоду", "Удалить колоду", "Найти карточку", "Назад"],
+            ["Создать колоду", "Править колоду", "Переименовать колоду", "Удалить колоду", "Найти карточку",
+             "Импорт", "Экспорт", "Объединить", "Дубли", "Назад"],
         )
         search, = await self.send(101, text="Найти карточку")
         self.assertIn("слово, перевод", search.text)

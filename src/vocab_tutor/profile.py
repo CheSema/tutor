@@ -10,6 +10,7 @@ from vocab_tutor.core.review import Review
 from vocab_tutor.core.session import Session
 from vocab_tutor.decks.catalog import DeckCatalog
 from vocab_tutor.languages.verbs import VerbFeedback
+from vocab_tutor.storage.learning import initialize
 from vocab_tutor.storage.migrations import connect
 from vocab_tutor.storage.store import Store
 
@@ -18,6 +19,7 @@ class Profile:
     def __init__(self, path: str | Path, user_id: int = 1):
         self.conn = connect(path)
         try:
+            initialize(self.conn)
             self.store = Store(self.conn)
             self.user_id = user_id
             self.decks = DeckCatalog(self.store, user_id)

@@ -15,10 +15,13 @@ from vocab_tutor.admin.access import handle
 from vocab_tutor.admin.notices import notify
 from vocab_tutor.admin.registry import GuestAdmin, access_card, access_status, display_label
 from vocab_tutor.config import external_notices
+from vocab_tutor.decks.drafts import DeckDraft
 from vocab_tutor.decks.formats import GenerationError
 from vocab_tutor.decks.starter import guest_language, register_guest
+from vocab_tutor.decks.transfer import LIMIT, DeckFile
 from vocab_tutor.interfaces.dialog import compose_photo_reply, compose_reply
 from vocab_tutor.interfaces.menu import Menu
+from vocab_tutor.interfaces.transfer import IMPORT, upload
 from vocab_tutor.languages.dutch.verbs import additional_tenses, conjugation_card
 from vocab_tutor.languages.verbs import VerbFeedback, dutch_verb_for_card
 from vocab_tutor.locales.messages import WELCOME_INTRO, button, say
@@ -38,6 +41,7 @@ def make_dispatcher(
     from aiogram.exceptions import TelegramAPIError, TelegramBadRequest
     from aiogram.fsm.storage.memory import SimpleEventIsolation
     from aiogram.types import (
+        BufferedInputFile,
         CallbackQuery,
         InlineKeyboardButton,
         InlineKeyboardMarkup,
@@ -87,7 +91,21 @@ def make_dispatcher(
         session = current.profile.review.session
         previous_buttons = current.buttons() if session is not None and not session.paused else None
         typing_status = partial(show_typing, message)
-        if text is None and message.photo:
+        if text is None and message.document:
+            doc = message.document
+            if current.selection != [IMPORT] or session or DeckDraft(current.profile).load():
+                reply = current.text("Choose Import before sending a deck.")
+            elif (not doc.file_size or doc.file_size > LIMIT
+                  or not (doc.file_name or "").lower().endswith((".tsv", ".json"))):
+                reply = current.text("Send a .tsv or .json file up to 1 MiB.")
+            else:
+                try:
+                    file = await message.bot.download(doc, timeout=20)
+                    reply = upload(current, file.getvalue())
+                except (TelegramAPIError, OSError, TimeoutError):
+                    reply = current.text("Download failed. Please try again.")
+            buttons = current.buttons()
+        elif text is None and message.photo:
             reply, buttons = await compose_photo_reply(
                 current, message.caption or "", generator, lambda: download_photo(message),
                 typing_status=typing_status,
@@ -207,7 +225,7 @@ def make_dispatcher(
             if "message is not modified" not in str(exc).casefold():
                 await message.reply(extra, parse_mode="HTML")
 
-    @router.message(F.chat.type == "private", F.from_user, F.text | F.photo)
+    @router.message(F.chat.type == "private", F.from_user, F.text | F.photo | F.document)
     async def on_text(message: Message) -> None:
         user_id = message.from_user.id
         if message.from_user.is_bot or message.chat.id != user_id:
@@ -251,13 +269,16 @@ def make_dispatcher(
                 guest.close()
         else:
             return
+        if isinstance(reply, DeckFile):
+            await message.answer_document(BufferedInputFile(reply.data, filename="tutor.json"), reply_markup=markup)
+            return
         while len(reply) > 3700:
             breakpoint = reply.rfind("\n", 0, 3700)
             if breakpoint <= 0:
                 breakpoint = 3700
             await message.answer(reply[:breakpoint])
             reply = reply[breakpoint:].lstrip("\n")
-        await message.answer(reply, reply_markup=markup)
+        await message.answer(reply, reply_markup=markup, disable_notification=True if reply.endswith("/hints") else None)
 
     dispatcher = Dispatcher(events_isolation=SimpleEventIsolation())
     dispatcher.include_router(router)
