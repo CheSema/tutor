@@ -1,0 +1,14 @@
+# Changelog
+
+## 0.2.0
+
+- Grouped the review engine, language rules, storage, deck management, interfaces and AI clients into packages.
+- Added versioned SQLite migrations for learner profiles, guest access and AI usage.
+- Centralized environment settings and kept earlier command-line entry points.
+- Added deployment examples and an architecture guide.
+
+Python imports for internal modules have changed. Use `vocab_tutor.profile.Profile` for direct access. The `tutor` and `dutch-deck` commands, environment names and stored identifiers remain compatible.
+
+## 0.1.0
+
+- First standalone terminal and Telegram distribution for EN → NL and RU → EN.

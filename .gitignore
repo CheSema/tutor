@@ -24,3 +24,4 @@ codex/
 .vscode/
 .DS_Store
 .ruff_cache/
+!examples/garden.tsv

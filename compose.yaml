@@ -1,0 +1,17 @@
+services:
+  tutor:
+    build: .
+    env_file: .env
+    command: ["--telegram", "--db", "/data/owner.sqlite3", "--guest-dir", "/data/users"]
+    volumes:
+      - profiles:/data
+    restart: unless-stopped
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop: [ALL]
+    security_opt:
+      - no-new-privileges:true
+
+volumes:
+  profiles:

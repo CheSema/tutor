@@ -1,0 +1,23 @@
+[Unit]
+Description=Tutor vocabulary practice
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+DynamicUser=yes
+StateDirectory=tutor
+StateDirectoryMode=0700
+WorkingDirectory=/var/lib/tutor
+EnvironmentFile=/etc/tutor/telegram.env
+ExecStart=/opt/tutor/venv/bin/tutor --telegram --db /var/lib/tutor/owner.sqlite3 --guest-dir /var/lib/tutor/users
+Restart=on-failure
+RestartSec=10
+UMask=0077
+PrivateTmp=yes
+ProtectSystem=strict
+ProtectHome=yes
+NoNewPrivileges=yes
+
+[Install]
+WantedBy=multi-user.target

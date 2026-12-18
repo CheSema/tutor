@@ -1,5 +1,7 @@
 # Tutor
 
+[Quick start](#try-it-locally) · [Telegram](#telegram) · [Docker and systemd](docs/deployment.md) · [Architecture](docs/architecture.md) · [Changelog](CHANGELOG.md)
+
 Practice Dutch from English or English from Russian. Type answers, correct mistakes, and return to the same round after a restart. Tutor stores progress in SQLite and schedules reviews with FSRS. A missing Dutch article gets a follow-up question before grading.
 
 ## Try it locally
@@ -15,6 +17,16 @@ tutor --db data/local.sqlite3
 
 Type **Review** to begin, **Language** to switch courses, or **/quit** to exit. You can also run `python -m vocab_tutor`. The first run creates 30 Dutch words and 48 verb exercises. The English course includes 40 starter words. Local study needs only the Python package `fsrs` and works offline.
 
+A first practice round looks like this.
+
+```text
+> Review
+1/10 · the water
+> water
+Right word. What’s the article? Send it on its own or with the word.
+> het
+```
+
 To start with your own Dutch material, give a new profile a UTF-8 tab-separated file with this header and one row per card.
 
 ```tsv
@@ -23,7 +35,7 @@ de roos	the rose	Garden	Flowers	1
 ```
 
 ```sh
-tutor --db data/garden.sqlite3 --deck garden.tsv
+tutor --db data/garden.sqlite3 --deck examples/garden.tsv
 DUTCH_DECK_DB=data/garden.sqlite3 DUTCH_DECK_OWNER=1 dutch-deck sets
 ```
 
@@ -50,6 +62,6 @@ Set `PILOT_OPENAI_API_KEY` and choose `openai` or `openrouter` in `PILOT_AI_PROV
 
 Keep the data directory private. Profiles contain answers and drafts. The guest registry stores Telegram IDs, names, access status and activity. Back up active databases with the SQLite backup API. Test any existing profile on a copy first. No personal decks, textbook chapters or service credentials are distributed.
 
-Install the Telegram extra and run `./run-tests`. The tests use temporary databases and simulated services. To test the installed wheel instead, run `python -m unittest discover -s tests -v`.
+Install development tools with `python -m pip install -e ".[telegram,dev]"`. Run `./run-tests` and `ruff check src tests`. The tests use temporary databases and simulated services. To test the installed wheel instead, run `python -m unittest discover -s tests -v`.
 
 The original project's MIT notice is preserved in [LICENSE](LICENSE). The standalone storage implementation uses the published FSRS package directly. No external repository checkout, private bot, system service or shared socket is required.
