@@ -1,10 +1,10 @@
 """Reserve daily generation capacity before sending work to an AI provider."""
 
-import sqlite3
 from contextlib import closing
 from datetime import datetime, timezone
 
 from vocab_tutor.decks.formats import GenerationError
+from vocab_tutor.storage.migrations import connect
 
 
 class Quota:
@@ -13,13 +13,9 @@ class Quota:
 
     def reserve(self, user_id: int) -> str:
         day = datetime.now(timezone.utc).date().isoformat()
-        conn = sqlite3.connect(self.usage_path)
+        conn = connect(self.usage_path, "usage")
         try:
             with conn:
-                conn.execute(
-                    "CREATE TABLE IF NOT EXISTS generations(day TEXT, user_id INTEGER, n INTEGER,"
-                    " PRIMARY KEY(day, user_id))"
-                )
                 conn.execute("BEGIN IMMEDIATE")
                 conn.execute("DELETE FROM generations WHERE day < ?", (day,))
                 counts = dict(conn.execute("SELECT user_id, n FROM generations WHERE day = ?", (day,)))
@@ -35,7 +31,7 @@ class Quota:
         return day
 
     def refund(self, day, user_id):
-        with closing(sqlite3.connect(self.usage_path)) as conn, conn:
+        with closing(connect(self.usage_path, "usage")) as conn, conn:
             conn.execute(
                 "UPDATE generations SET n = n - 1 WHERE day = ? AND user_id = ? AND n > 0",
                 (day, user_id),

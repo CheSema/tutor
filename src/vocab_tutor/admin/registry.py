@@ -3,38 +3,11 @@
 from __future__ import annotations
 
 import re
-import sqlite3
 from datetime import datetime, time, timedelta, timezone
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
-SCHEMA = """
-CREATE TABLE IF NOT EXISTS guests (
-    id INTEGER PRIMARY KEY,
-    display_name TEXT NOT NULL DEFAULT '',
-    username TEXT NOT NULL DEFAULT '',
-    joined_at TEXT,
-    last_seen TEXT,
-    banned INTEGER NOT NULL DEFAULT 0,
-    approved INTEGER NOT NULL DEFAULT 0
-);
-CREATE TABLE IF NOT EXISTS guest_activity (
-    user_id INTEGER NOT NULL,
-    report_date TEXT NOT NULL,
-    PRIMARY KEY (user_id, report_date)
-);
-CREATE TABLE IF NOT EXISTS notices (
-    key TEXT PRIMARY KEY,
-    body TEXT NOT NULL,
-    ban_user INTEGER,
-    sent_at TEXT
-);
-CREATE TABLE IF NOT EXISTS approval_notices (
-    user_id INTEGER PRIMARY KEY,
-    queued_at TEXT NOT NULL
-);
-"""
-
+from vocab_tutor.storage.migrations import connect
 
 AMSTERDAM = ZoneInfo("Europe/Amsterdam")
 ACCESS_LABELS = {"pending": "ожидает одобрения", "approved": "доступ открыт", "blocked": "заблокирован"}
@@ -83,18 +56,7 @@ def access_card(row):
 
 class GuestAdmin:
     def __init__(self, path: Path):
-        self.conn = sqlite3.connect(path)
-        self.conn.row_factory = sqlite3.Row
-        try:
-            self.conn.executescript(SCHEMA)
-            self.conn.execute("BEGIN IMMEDIATE")
-            columns = {row["name"] for row in self.conn.execute("PRAGMA table_info(guests)")}
-            if "approved" not in columns:
-                self.conn.execute("ALTER TABLE guests ADD COLUMN approved INTEGER NOT NULL DEFAULT 0")
-            self.conn.commit()
-        except Exception:
-            self.conn.close()
-            raise
+        self.conn = connect(path, "registry")
 
     def close(self):
         self.conn.close()

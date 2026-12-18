@@ -4,23 +4,6 @@ import re
 
 from vocab_tutor.core.answers import normalized
 
-WORD_EXAMPLE_SCHEMA = """
-CREATE TABLE IF NOT EXISTS pilot_word_examples (
-    word_id INTEGER NOT NULL REFERENCES words(id) ON DELETE CASCADE,
-    prompt TEXT NOT NULL,
-    answer TEXT NOT NULL,
-    example TEXT NOT NULL,
-    PRIMARY KEY (word_id, prompt, answer)
-);
-CREATE TRIGGER IF NOT EXISTS pilot_reset_word_example
-AFTER UPDATE OF term, translation ON words
-WHEN (OLD.term != NEW.term OR OLD.translation != NEW.translation)
-     AND OLD.example IS NEW.example AND NEW.example IS NOT NULL
-BEGIN
-    UPDATE words SET example = NULL WHERE id = NEW.id;
-END;
-"""
-
 
 def _fold(text):
     return normalized(text.replace("’", "'"))

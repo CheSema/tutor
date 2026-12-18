@@ -1,7 +1,6 @@
 """SQLite storage for Tutor's production cards and first-attempt history."""
 
 import json
-import sqlite3
 from contextlib import nullcontext
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
@@ -9,64 +8,6 @@ from datetime import UTC, datetime, timedelta
 from fsrs import Card, Rating, Scheduler
 
 from vocab_tutor.core.answers import SKILL, normalized
-
-SCHEMA = """
-CREATE TABLE IF NOT EXISTS words (
-    id INTEGER PRIMARY KEY AUTOINCREMENT,
-    user_id INTEGER NOT NULL,
-    language TEXT NOT NULL,
-    term TEXT NOT NULL,
-    translation TEXT NOT NULL,
-    example TEXT,
-    created_at TEXT NOT NULL,
-    due_at TEXT NOT NULL,
-    fsrs_card TEXT NOT NULL,
-    reps INTEGER NOT NULL DEFAULT 0,
-    lapses INTEGER NOT NULL DEFAULT 0,
-    interval_days REAL NOT NULL DEFAULT 0,
-    stability REAL NOT NULL DEFAULT 0,
-    difficulty REAL NOT NULL DEFAULT 0
-);
-CREATE INDEX IF NOT EXISTS tutor_terms ON words(user_id, language, term);
-CREATE TABLE IF NOT EXISTS fsrs_cards (
-    word_id INTEGER REFERENCES words ON DELETE CASCADE,
-    direction TEXT NOT NULL,
-    opened_at TEXT NOT NULL,
-    card TEXT NOT NULL,
-    due_at TEXT NOT NULL,
-    reps INTEGER NOT NULL DEFAULT 0,
-    lapses INTEGER NOT NULL DEFAULT 0,
-    interval_days REAL NOT NULL DEFAULT 0,
-    stability REAL NOT NULL DEFAULT 0,
-    difficulty REAL NOT NULL DEFAULT 0,
-    PRIMARY KEY(word_id, direction)
-);
-CREATE INDEX IF NOT EXISTS tutor_due ON fsrs_cards(direction, due_at);
-CREATE TABLE IF NOT EXISTS review_log (
-    id INTEGER PRIMARY KEY,
-    word_id INTEGER NOT NULL REFERENCES words ON DELETE CASCADE,
-    reviewed_at TEXT NOT NULL,
-    direction TEXT,
-    grade INTEGER NOT NULL,
-    exercise_type TEXT,
-    response_text TEXT,
-    is_practice INTEGER NOT NULL DEFAULT 0
-);
-CREATE INDEX IF NOT EXISTS tutor_history ON review_log(word_id, reviewed_at);
-"""
-
-
-def connect(path):
-    conn = sqlite3.connect(path)
-    try:
-        conn.row_factory = sqlite3.Row
-        conn.execute("PRAGMA foreign_keys = ON")
-        conn.execute("PRAGMA journal_mode = WAL")
-        conn.executescript(SCHEMA)
-        return conn
-    except Exception:
-        conn.close()
-        raise
 
 
 def _now():

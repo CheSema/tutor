@@ -1,7 +1,6 @@
 """Fill missing vocabulary examples off the Telegram request path."""
 
 import argparse
-import sqlite3
 from collections import defaultdict
 from concurrent.futures import ThreadPoolExecutor
 from contextlib import closing
@@ -10,22 +9,20 @@ from pathlib import Path
 
 from vocab_tutor.ai.generator import DeckGenerator, GenerationError
 from vocab_tutor.config import AISettings
-from vocab_tutor.decks.examples import WORD_EXAMPLE_SCHEMA, fill_word_example
+from vocab_tutor.decks.examples import fill_word_example
+from vocab_tutor.storage.migrations import connect as open_database
 
 BATCH_SIZE = 36
 
 
 def connect(path):
-    conn = sqlite3.connect(path.as_uri() + "?mode=rw", timeout=15, uri=True)
-    conn.execute("PRAGMA foreign_keys = ON")
-    return conn
+    return open_database(path.as_uri() + "?mode=rw", uri=True, timeout=15)
 
 
 def pending_examples(paths):
     targets = defaultdict(list)
     for path in paths:
         with closing(connect(path)) as conn:
-            conn.executescript(WORD_EXAMPLE_SCHEMA)
             rows = conn.execute(
                 """SELECT id, language, translation, term FROM words
                    WHERE language IN ('en', 'nl') AND TRIM(COALESCE(example, '')) = '' ORDER BY id"""

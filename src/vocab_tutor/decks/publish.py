@@ -62,11 +62,6 @@ def install_starter_decks(profile, catalog):
     conn = profile.conn
     with conn:
         conn.execute("BEGIN IMMEDIATE")
-        conn.execute(
-            """CREATE TABLE IF NOT EXISTS pilot_starter_catalogs (
-                   user_id INTEGER NOT NULL, version TEXT NOT NULL, PRIMARY KEY (user_id, version)
-               )"""
-        )
         inserted = conn.execute(
             "INSERT OR IGNORE INTO pilot_starter_catalogs VALUES (?, ?)", (profile.user_id, catalog["version"]),
         ).rowcount

@@ -11,58 +11,14 @@ from vocab_tutor.core.answers import normalized as normalized
 from vocab_tutor.core.recall import confirmed_word_ids
 from vocab_tutor.core.review import Review, Session
 from vocab_tutor.decks.catalog import DeckCatalog
-from vocab_tutor.decks.examples import WORD_EXAMPLE_SCHEMA
-from vocab_tutor.languages.verbs import VERB_SCHEMA, VerbFeedback
-from vocab_tutor.storage.cards import CARD_VIEWS, SET_CARD_SCHEMA
-from vocab_tutor.storage.store import Store, connect
-
-SOURCE_SCHEMA = """
-CREATE TABLE IF NOT EXISTS pilot_sources (
-    word_id INTEGER NOT NULL REFERENCES words(id) ON DELETE CASCADE,
-    source TEXT NOT NULL,
-    unit TEXT NOT NULL,
-    locator TEXT NOT NULL,
-    PRIMARY KEY (word_id, source, unit, locator)
-);
-CREATE TABLE IF NOT EXISTS pilot_sessions (
-    user_id INTEGER PRIMARY KEY,
-    state TEXT NOT NULL
-);
-CREATE TABLE IF NOT EXISTS pilot_numeric_prompts (
-    word_id INTEGER PRIMARY KEY REFERENCES words(id) ON DELETE CASCADE,
-    numeral TEXT NOT NULL
-);
-CREATE TABLE IF NOT EXISTS pilot_ai_drafts (
-    user_id INTEGER PRIMARY KEY,
-    language TEXT NOT NULL,
-    draft TEXT
-);
-CREATE TABLE IF NOT EXISTS pilot_language_drafts (
-    user_id INTEGER NOT NULL,
-    language TEXT NOT NULL,
-    draft TEXT,
-    PRIMARY KEY (user_id, language)
-);
-CREATE TABLE IF NOT EXISTS pilot_study_language (
-    user_id INTEGER PRIMARY KEY,
-    language TEXT NOT NULL
-);
-CREATE TABLE IF NOT EXISTS pilot_menu_selection (
-    user_id INTEGER PRIMARY KEY,
-    choices TEXT NOT NULL
-);
-"""
+from vocab_tutor.languages.verbs import VerbFeedback
+from vocab_tutor.storage.migrations import connect
+from vocab_tutor.storage.store import Store
 
 
 class Profile:
     def __init__(self, path: str | Path, user_id: int = 1):
         self.conn = connect(path)
-        self.conn.executescript(SOURCE_SCHEMA + VERB_SCHEMA + SET_CARD_SCHEMA + WORD_EXAMPLE_SCHEMA + CARD_VIEWS)
-        with self.conn:
-            self.conn.execute(
-                "INSERT OR IGNORE INTO pilot_language_drafts SELECT * FROM pilot_ai_drafts"
-            )
-            self.conn.execute("DELETE FROM pilot_ai_drafts")
         self.store = Store(self.conn)
         self.user_id = user_id
 

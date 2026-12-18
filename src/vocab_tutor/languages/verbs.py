@@ -18,22 +18,6 @@ FORM_LABELS = {
     "perfect": "Perfect",
 }
 
-VERB_SCHEMA = """
-CREATE TABLE IF NOT EXISTS pilot_verb_forms (
-    word_id INTEGER PRIMARY KEY REFERENCES words(id) ON DELETE CASCADE,
-    form TEXT NOT NULL,
-    answer TEXT NOT NULL
-);
-CREATE TABLE IF NOT EXISTS pilot_verb_entries (
-    user_id INTEGER NOT NULL,
-    language TEXT NOT NULL,
-    lemma TEXT NOT NULL,
-    entry TEXT NOT NULL,
-    PRIMARY KEY (user_id, language, lemma)
-);
-"""
-
-
 @dataclass(frozen=True)
 class Verb:
     lemma: str
