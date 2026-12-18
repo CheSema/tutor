@@ -34,6 +34,12 @@ DELETE_CHOOSE = ("", "delete_choose")
 DELETE_CONFIRM = ("", "delete_confirm")
 FIND_CARD = ("", "find_card")
 MANAGE_DECKS = [("", "manage_decks")]
+DECK_ROWS = (
+    ("Make deck", "Find card", "Edit set"),
+    transfer.ACTIONS,
+    ("Rename set", "Delete set", "Back"),
+)
+DECK_BUTTONS = tuple(name for row in DECK_ROWS for name in row)
 CARD_SEARCH_LIMIT = 8
 DECK_ACTIONS = {"edit set": EDIT_CHOOSE, "rename set": RENAME_CHOOSE, "delete set": DELETE_CHOOSE}
 
@@ -93,7 +99,7 @@ class Menu:
         if self.selection == LANGUAGE_PICKER:
             return ("Nederlands", "English", "Back")
         if self.selection == MANAGE_DECKS:
-            return ("Make deck", "Edit set", "Rename set", "Delete set", "Find card", *transfer.ACTIONS, "Back")
+            return DECK_BUTTONS
         if transfer.active(self):
             return ("Cancel",)
         if self.selection is not None:
@@ -105,7 +111,7 @@ class Menu:
                 return ("Back",)
             return ("Rename set", "Edit set", "Delete set", "Back")
         return ("Review", "Verbs", "Chapters & lessons", "Mistakes", "Focus", "Progress",
-                "Language", "Manage decks", "Hints")
+                "Manage decks", "Language", "Hints")
 
     @property
     def finding_card(self):

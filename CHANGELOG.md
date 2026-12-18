@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.3.2
+
+- Group home and deck actions into three compact rows in both courses. Previous button names remain valid.
+
 ## 0.3.1
 
 - Hide the Telegram reply keyboard throughout training. Use `/commands` for one-time controls.

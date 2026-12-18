@@ -169,18 +169,19 @@ class TelegramTests(IsolatedAsyncioTestCase):
         self.assertEqual(
             [[button.text for button in row] for row in home.reply_markup.keyboard],
             [
-                ["Повторить", "Глаголы", "Главы и уроки"],
+                ["Повторить", "Глаголы", "Уроки"],
                 ["Ошибки", "Практика", "Прогресс"],
-                ["Язык", "Управление колодами", "Подсказки"],
+                ["Колоды", "Язык", "Подсказки"],
             ],
         )
-        management, = await self.send(101, text="Управление колодами")
+        management, = await self.send(101, text="Колоды")
         self.assertEqual(
-            [button.text for row in management.reply_markup.keyboard for button in row],
-            ["Создать колоду", "Править колоду", "Переименовать колоду", "Удалить колоду", "Найти карточку",
-             "Импорт", "Экспорт", "Объединить", "Дубли", "Назад"],
+            [[button.text for button in row] for row in management.reply_markup.keyboard],
+            [["Создать", "Найти", "Править"],
+             ["Импорт", "Экспорт", "Слияние", "Дубли"],
+             ["Новое имя", "Удалить", "Назад"]],
         )
-        search, = await self.send(101, text="Найти карточку")
+        search, = await self.send(101, text="Найти")
         self.assertIn("слово, перевод", search.text)
         await self.send(101, text="Назад")
         choices, = await self.send(101, text="Править колоду")
@@ -189,6 +190,26 @@ class TelegramTests(IsolatedAsyncioTestCase):
         await self.send(101, text="Управление колодами")
         topic, = await self.send(101, text="Создать колоду")
         self.assertIn("Напиши тему", topic.text)
+
+    async def test_compact_navigation_keeps_old_commands_and_deletion_confirmation(self):
+        deck = save_words(self.owner, "Transport", {"prompt": "поезд", "answer": "train"})
+        await self.send(101, text="Управление колодами")
+        await self.send(101, text="Удалить")
+        prompt, = await self.send(101, text=str(self.owner.collections().index(deck) + 1))
+        self.assertEqual(prompt.reply_markup.keyboard[0][0].text, "Подтвердить удаление")
+        await self.send(101, text="Отмена")
+        self.assertIn(deck, self.owner.collections())
+        lessons, = await self.send(101, text="Уроки")
+        self.assertIn("Transport", lessons.text)
+        self.owner.choose_language("nl")
+        await self.send(101, text="Back")
+        decks, = await self.send(101, text="Decks")
+        self.assertEqual([len(row) for row in decks.reply_markup.keyboard], [3, 4, 3])
+        dupes, = await self.send(101, text="Dupes")
+        self.assertIn("Repeated cards", dupes.text)
+        old, = await self.send(101, text="Chapters & lessons")
+        new, = await self.send(101, text="Lessons")
+        self.assertEqual(old.text, new.text)
 
     async def test_find_shared_card_and_save_only_the_selected_deck(self):
         card = {"prompt": "велосипед", "answer": "bike"}
@@ -362,7 +383,7 @@ class TelegramTests(IsolatedAsyncioTestCase):
 
     async def test_photo_uses_largest_version_only_in_deck_workflow(self):
         reply, = await self.send(101, photo=PHOTO_SIZES, caption="Lesson 7")
-        self.assertIn("Создать колоду", reply.text)
+        self.assertIn("«Создать»", reply.text)
         self.assertEqual(self.bot.downloads, [])
 
         await self.send(101, text="/make_deck")

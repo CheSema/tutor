@@ -229,7 +229,7 @@ async def compose_reply(
                                name=draft["name"], new=new, linked=linked)
                 else:
                     reply = tr("No new cards or set links to save.")
-                return reply + "\n" + tr("Find the set in Chapters & lessons."), current.buttons()
+                return reply + "\n" + tr("Find the set in Lessons."), current.buttons()
             draft = json.loads(pending["draft"])
             if command.startswith("/") or command == "make deck":
                 return draft_preview(draft, language), DRAFT_BUTTONS

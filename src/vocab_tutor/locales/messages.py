@@ -5,10 +5,10 @@ LANGUAGES = {"nl": ("Nederlands", "EN → NL"), "en": ("English", "RU → EN")}
 WELCOME_INTRO = "Hi! I’m Tutor. I help you practise English and Dutch."
 WELCOME_STEPS = (
     "• Language — choose what to study.\n"
-    "• Review — words and forms. Verbs — forms only. Chapters & lessons — choose a deck.\n"
+    "• Review — words and forms. Verbs — forms only. Lessons — choose a deck.\n"
     "• Type your answer in the language you’re studying. Stuck? Type dnk. Show controls with /commands.\n"
     "• Mistakes revisits recent misses. Focus gives short exercises based on them.\n"
-    "• Manage decks — find a card by word or translation, create and edit decks."
+    "• Decks — create, search, edit and transfer decks."
 )
 
 EDIT_HELP = "Tell me what to change. Examples: «убери половину», «оставь 20», «переименуй в Animals»."
@@ -20,14 +20,14 @@ SAVED_EDIT_HELP = (
 
 
 RUSSIAN_BUTTONS = {
-    "Import": "Импорт", "Export": "Экспорт", "Merge": "Объединить", "Duplicates": "Дубли",
+    "Import": "Импорт", "Export": "Экспорт", "Merge": "Слияние", "Duplicates": "Дубли",
     "Mistakes": "Ошибки", "Focus": "Практика", "Hints": "Подсказки",
     "Review": "Повторить",
     "Verbs": "Глаголы",
-    "Chapters & lessons": "Главы и уроки",
+    "Chapters & lessons": "Уроки",
     "Progress": "Прогресс",
     "Language": "Язык",
-    "Make deck": "Создать колоду",
+    "Make deck": "Создать",
     "Resume": "Продолжить",
     "Stop": "Завершить",
     "Don't know": "Не знаю",
@@ -35,11 +35,11 @@ RUSSIAN_BUTTONS = {
     "Nederlands": "Нидерландский",
     "English": "Английский",
     "Back": "Назад",
-    "Rename set": "Переименовать колоду",
-    "Edit set": "Править колоду",
-    "Find card": "Найти карточку",
-    "Manage decks": "Управление колодами",
-    "Delete set": "Удалить колоду",
+    "Rename set": "Новое имя",
+    "Edit set": "Править",
+    "Find card": "Найти",
+    "Manage decks": "Колоды",
+    "Delete set": "Удалить",
     "Confirm deletion": "Подтвердить удаление",
     "Save changes": "Сохранить изменения",
     "Cancel": "Отмена",
@@ -51,7 +51,16 @@ RUSSIAN_BUTTONS = {
     "Show draft": "Показать черновик",
 }
 
+ENGLISH_BUTTONS = {"Chapters & lessons": "Lessons", "Manage decks": "Decks", "Duplicates": "Dupes"}
+ENGLISH_COMMANDS = {label.casefold(): name.casefold() for name, label in ENGLISH_BUTTONS.items()}
 RUSSIAN_COMMANDS = {label.casefold(): command.casefold() for command, label in RUSSIAN_BUTTONS.items()}
+
+# Telegram clients can keep the previous keyboard until the next bot reply.
+RUSSIAN_COMMANDS.update({
+    "главы и уроки": "chapters & lessons", "управление колодами": "manage decks",
+    "создать колоду": "make deck", "править колоду": "edit set", "найти карточку": "find card",
+    "переименовать колоду": "rename set", "удалить колоду": "delete set", "объединить": "merge",
+})
 
 RUSSIAN_SOURCES = {"My decks": "Мои колоды", "English A1": "Английский A1", "AI decks": "Колоды ИИ", "AI verb decks": "Глаголы от ИИ"}
 RUSSIAN_STARTER_SETS = {
@@ -95,10 +104,10 @@ RUSSIAN_TEXT = {
     WELCOME_INTRO: "Привет! Я Тьютор. Помогу учить английский и нидерландский.",
     WELCOME_STEPS: (
         "• «Язык» — выбери, что учить.\n"
-        "• «Повторить» — слова и формы. «Глаголы» — только формы. «Главы и уроки» — выбор колоды.\n"
+        "• «Повторить» — слова и формы. «Глаголы» — только формы. «Уроки» — выбор колоды.\n"
         "• Пиши ответ на изучаемом языке. Если не знаешь, напиши dnk. Кнопки — /commands.\n"
         "• «Ошибки» — ещё раз пройти сложные карточки. «Практика» — короткие задания по ошибкам.\n"
-        "• В «Управлении колодами» можно найти карточку по слову или переводу, создать и править колоды."
+        "• «Колоды» — создание, поиск карточек, правка и перенос колод."
     ),
     "Choose what to do with your decks.": "Выбери действие с колодами.",
     "No decks in this language yet.": "В этом языке пока нет колод.",
@@ -137,7 +146,7 @@ RUSSIAN_TEXT = {
     "Stop the current session to choose a different chapter.": "Заверши текущий подход, чтобы выбрать другой урок.",
     "Stop the current session to make a deck.": "Заверши текущий подход, чтобы создать колоду.",
     "Send a number to practice, or choose Edit set, Delete set or Rename set.": (
-        "Отправь номер для тренировки или выбери «Править колоду», «Удалить колоду» или «Переименовать колоду»."
+        "Отправь номер для тренировки или выбери «Править», «Удалить» или «Новое имя»."
     ),
     "Counts show cards confirmed on spaced reviews.": "Рядом с колодой указано, сколько карточек ты запомнил.",
     "Send a set number to practice or choose Rename set.": (
@@ -183,7 +192,7 @@ RUSSIAN_TEXT = {
     ),
     "You can also send a photo of a vocabulary list.": "Можно прислать фото со списком слов.",
     "Choose Make deck, then send a photo of a vocabulary list.": (
-        "Нажми «Создать колоду», затем пришли фото со списком слов."
+        "Нажми «Создать», затем пришли фото со списком слов."
     ),
     "Save or cancel the current draft before sending another photo.": (
         "Сохрани или отмени текущий черновик, прежде чем отправить другое фото."
@@ -211,7 +220,7 @@ RUSSIAN_TEXT = {
         "Колода «{name}» сохранена. Новых карточек: {new}. Добавлено в колоду: {linked}."
     ),
     "No new cards or set links to save.": "Новых карточек и изменений в колоде нет.",
-    "Find the set in Chapters & lessons.": "Найти колоду можно в разделе «Главы и уроки».",
+    "Find the set in Lessons.": "Найти колоду можно в разделе «Уроки».",
     "AI editing is unavailable. Your draft is intact.": "Правка через ИИ недоступна. Черновик сохранён.",
     "Draft updated: {old} → {new} cards.": "Черновик обновлён. Карточек: {old} → {new}.",
     "None of these entries are already in your decks.": "Совпадений с твоими колодами нет.",
@@ -295,8 +304,8 @@ RUSSIAN_ERRORS = {
     ),
     "A set with that name already exists.": "Колода с таким названием уже есть.",
     "That set no longer exists.": "Этой колоды больше нет.",
-    "That set no longer exists. Open Chapters & lessons again.": (
-        "Этой колоды больше нет. Открой «Главы и уроки» ещё раз."
+    "That set no longer exists. Open Lessons again.": (
+        "Этой колоды больше нет. Открой «Уроки» ещё раз."
     ),
     "Use card numbers or ranges, for example 2,4-6.": "Укажи номера карточек или диапазон, например 2,4-6.",
     "Choose card numbers from the list.": "Выбери номера карточек из списка.",
@@ -309,7 +318,7 @@ RUSSIAN_ERRORS = {
     "The edit gave conflicting changes to a card.": "Команды для одной карточки противоречат друг другу.",
     "Enter a prompt and an answer of up to 500 characters each.": "Введи подсказку и ответ длиной до 500 символов каждый.",
     "The edit would make two cards have the same answer.": "После правки у двух карточек будет одинаковый ответ.",
-    "The set would be empty. Use Delete set to remove it.": "Колода станет пустой. Чтобы убрать её, нажми «Удалить колоду».",
+    "The set would be empty. Use Delete set to remove it.": "Колода станет пустой. Чтобы убрать её, нажми «Удалить».",
     "No changes to preview. Check whether these cards are already in the set.": (
         "Изменений нет. Проверь, есть ли эти карточки в колоде."
     ),
@@ -361,7 +370,8 @@ RUSSIAN_ERRORS = {
 
 
 def button(language, name):
-    return RUSSIAN_BUTTONS.get(name, name) if language == "en" else name
+    labels = RUSSIAN_BUTTONS if language == "en" else ENGLISH_BUTTONS
+    return labels.get(name, name)
 
 
 def command_for(text, language, *, answering=False):
@@ -371,7 +381,7 @@ def command_for(text, language, *, answering=False):
     if not answering and command.rstrip(".!?") in {"show draft", "покажи черновик", "показать черновик"}:
         return "show draft"
     if language != "en":
-        return command
+        return command if answering else ENGLISH_COMMANDS.get(command, command)
     return RUSSIAN_COMMANDS.get(command, "" if answering else command)
 
 

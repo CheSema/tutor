@@ -94,7 +94,7 @@ class SavedDeckEditor:
     def open(self, collection, sets):
         cards = self.cards(collection)
         if not cards:
-            raise GenerationError("That set no longer exists. Open Chapters & lessons again.")
+            raise GenerationError("That set no longer exists. Open Lessons again.")
         return {
             "saved_collection": list(collection), "name": collection[1], "snapshot": revision(cards),
             "sets": sets, "original": cards, "cards": cards, "page": 0,
