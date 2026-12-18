@@ -5,19 +5,24 @@ import re
 from collections.abc import Awaitable, Callable
 from contextlib import AbstractAsyncContextManager, nullcontext
 
-from .deck_ai import (
-    AI_RUN_LIMIT, BATCH_SIZE, CHECK_SAVED_ENTRIES, EDIT_DONE, FILTER_SAVED_ENTRIES, DeckGenerator,
+from vocab_tutor.ai.generator import (
+    AI_RUN_LIMIT,
+    BATCH_SIZE,
+    CHECK_SAVED_ENTRIES,
+    EDIT_DONE,
+    FILTER_SAVED_ENTRIES,
+    DeckGenerator,
     requested_card_count,
 )
-from .deck_drafts import DeckDraft
-from .deck_formats import GenerationError, clean, validate_deck
-from .number_cards import dutch_number_deck
-from .pilot_cards import normalized
-from .pilot_deck_view import draft_preview, saved_preview
-from .pilot_locale import EDIT_HELP, LANGUAGES, unit_title
-from .pilot_menu import LANGUAGE_PICKER, PilotMenu
-from .saved_decks import SavedDeckEditor
-from .verb_cards import VerbFeedback
+from vocab_tutor.core.answers import normalized
+from vocab_tutor.decks.drafts import DeckDraft
+from vocab_tutor.decks.editor import SavedDeckEditor
+from vocab_tutor.decks.formats import GenerationError, clean, validate_deck
+from vocab_tutor.interfaces.deck_view import draft_preview, saved_preview
+from vocab_tutor.interfaces.menu import LANGUAGE_PICKER, Menu
+from vocab_tutor.languages.dutch.numbers import dutch_number_deck
+from vocab_tutor.languages.verbs import VerbFeedback
+from vocab_tutor.locales.messages import EDIT_HELP, LANGUAGES, unit_title
 
 DRAFT_BUTTONS = ("Save deck", "Edit draft", "Cancel", "Show draft")
 
@@ -62,7 +67,7 @@ async def revise_saved_deck(editor: SavedDeckEditor, generator: DeckGenerator, d
         index = draft["card_index"]
         focused = {**draft, "cards": [draft["cards"][index - 1]], "sets": []}
         patch = await generator.plan_saved_edit(
-            editor.pilot.user_id, editor.language, focused,
+            editor.profile.user_id, editor.language, focused,
             f"Correct only card 1. Keep its membership and preserve any wording the user did not ask to change.\n{instruction}",
         )
         replacements = patch.get("replace") if isinstance(patch, dict) else None
@@ -73,10 +78,10 @@ async def revise_saved_deck(editor: SavedDeckEditor, generator: DeckGenerator, d
                 or any(patch.get(field) for field in ("copy", "remove", "add", "add_verbs"))):
             raise GenerationError("Describe a correction to this card or send prompt | answer.")
         updated = editor.apply(draft, {"replace": [{**replacements[0], "index": index}]})
-        await generator.reserve_generated_edit(editor.pilot.user_id)
+        await generator.reserve_generated_edit(editor.profile.user_id)
         return updated
     patch = await generator.plan_saved_edit(
-        editor.pilot.user_id, editor.language, draft, instruction,
+        editor.profile.user_id, editor.language, draft, instruction,
         allow_saved_filter=True,
     )
     if patch == CHECK_SAVED_ENTRIES:
@@ -85,7 +90,7 @@ async def revise_saved_deck(editor: SavedDeckEditor, generator: DeckGenerator, d
         matched = set(editor.shared_card_indices(draft))
         draft = {**draft, "cards": [card for i, card in enumerate(draft["cards"], 1) if i not in matched], "page": 0}
         patch = await generator.plan_saved_edit(
-            editor.pilot.user_id, editor.language, draft, instruction, filtered_count=len(matched),
+            editor.profile.user_id, editor.language, draft, instruction, filtered_count=len(matched),
         )
         if patch == EDIT_DONE:
             if not matched:
@@ -121,16 +126,16 @@ async def revise_saved_deck(editor: SavedDeckEditor, generator: DeckGenerator, d
             ]}
     updated = editor.apply(draft, patch, copied)
     if any(patch.get(field) for field in ("add", "add_verbs", "replace")):
-        await generator.reserve_generated_edit(editor.pilot.user_id)
+        await generator.reserve_generated_edit(editor.profile.user_id)
     return updated
 
 
-async def compose_photo_reply(current: PilotMenu, caption: str, generator: DeckGenerator | None,
+async def compose_photo_reply(current: Menu, caption: str, generator: DeckGenerator | None,
                               download: Callable[[], Awaitable[tuple[bytes, str]]], *,
                               typing_status: Callable[[], AbstractAsyncContextManager[object]] = nullcontext):
-    pilot = current.pilot
-    drafts = DeckDraft(pilot)
-    pending = drafts.load() if not pilot.review.session else None
+    profile = current.profile
+    drafts = DeckDraft(profile)
+    pending = drafts.load() if not profile.review.session else None
     tr = current.text
     if pending is None:
         return tr("Choose Make deck, then send a photo of a vocabulary list."), current.buttons()
@@ -146,25 +151,25 @@ async def compose_photo_reply(current: PilotMenu, caption: str, generator: DeckG
     try:
         async with typing_status():
             image, mime = await download()
-            draft = await generator.generate_from_photo(pilot.user_id, pending["language"], image, mime, caption)
+            draft = await generator.generate_from_photo(profile.user_id, pending["language"], image, mime, caption)
     except GenerationError as exc:
-        return exc.localized(pilot.study_language), buttons
+        return exc.localized(profile.study_language), buttons
     drafts.set(pending["language"], draft)
-    return draft_preview(draft, pilot.study_language), DRAFT_BUTTONS
+    return draft_preview(draft, profile.study_language), DRAFT_BUTTONS
 
 
 async def compose_reply(
-    current: PilotMenu,
+    current: Menu,
     text: str,
     generator: DeckGenerator | None,
     notify: Callable[[str], Awaitable[object]],
     *,
     typing_status: Callable[[], AbstractAsyncContextManager[object]] = nullcontext,
 ) -> tuple[str | VerbFeedback, tuple[str, ...]]:
-    pilot = current.pilot
-    drafts = DeckDraft(pilot)
-    pending = drafts.load() if not pilot.review.session else None
-    language = pilot.study_language
+    profile = current.profile
+    drafts = DeckDraft(profile)
+    pending = drafts.load() if not profile.review.session else None
+    language = profile.study_language
     command = current.command(text)
     tr = current.text
     saved = current.saved_edit() if pending else None
@@ -175,7 +180,7 @@ async def compose_reply(
         if pending and saved is None:
             buttons = DRAFT_BUTTONS if pending["draft"] is not None else ("Cancel", "Language")
         return reply, buttons
-    if command == "show draft" and not pilot.review.session and current.selection != LANGUAGE_PICKER:
+    if command == "show draft" and not profile.review.session and current.selection != LANGUAGE_PICKER:
         if saved is not None:
             return saved_preview(saved, language)[0], current.buttons()
         if pending and pending["draft"] is not None:
@@ -190,7 +195,7 @@ async def compose_reply(
             if reply is None:
                 if not text.strip() or len(text.strip()) > 500:
                     raise GenerationError("Enter an edit of up to 500 characters.")
-                editor = SavedDeckEditor(pilot)
+                editor = SavedDeckEditor(profile)
                 async with typing_status():
                     updated = await revise_saved_deck(editor, generator, saved, text.strip())
                 if updated == CHECK_SAVED_ENTRIES:
@@ -203,7 +208,7 @@ async def compose_reply(
         return reply, current.buttons()
     if command in {"language", "/language"} or current.selection == LANGUAGE_PICKER:
         reply = current.handle(text)
-        switched = drafts.load() if not pilot.review.session else None
+        switched = drafts.load() if not profile.review.session else None
         if current.selection is None and switched and switched["draft"] is not None:
             switched_draft = json.loads(switched["draft"])
             if "saved_collection" in switched_draft:
@@ -239,12 +244,12 @@ async def compose_reply(
             try:
                 async with typing_status():
                     revised = await generator.revise(
-                        pilot.user_id, draft_language, draft, instruction, allow_saved_filter=True,
+                        profile.user_id, draft_language, draft, instruction, allow_saved_filter=True,
                     )
                     if revised == FILTER_SAVED_ENTRIES:
                         filtered, removed = drafts.without_saved_entries(draft_language, draft)
                         revised = await generator.revise(
-                            pilot.user_id, draft_language, filtered, instruction, filtered_count=removed,
+                            profile.user_id, draft_language, filtered, instruction, filtered_count=removed,
                         )
             except GenerationError as exc:
                 return exc.localized(language), DRAFT_BUTTONS
@@ -281,7 +286,7 @@ async def compose_reply(
                     await notify(tr("Preparing up to {count} {items} in batches…", count=count, items=items))
                 options = {"verbs": True} if verb_prefix else {}
                 async with typing_status():
-                    generated = await generator.generate(pilot.user_id, language, topic, interpret_request=True, **options)
+                    generated = await generator.generate(profile.user_id, language, topic, interpret_request=True, **options)
                 uses_verb_forms = verb_prefix or generated.get("verb_language") == language
                 draft = validate_deck(generated, language if uses_verb_forms else None)
                 if "requested" in generated:
@@ -301,11 +306,11 @@ async def compose_reply(
         return draft_preview(draft, language), DRAFT_BUTTONS
 
     if command in {"make deck", "/make_deck"}:
-        if pilot.review.session:
+        if profile.review.session:
             return tr("Stop the current session to make a deck."), current.buttons()
         current.select()
-        drafts.set(pilot.study_language)
-        label, _ = LANGUAGES[pilot.study_language]
+        drafts.set(profile.study_language)
+        label, _ = LANGUAGES[profile.study_language]
         return (
             tr("Describe a topic for a {label} deck, for example Animals. ", label=label)
             + tr("To name a set or add to an existing AI set, use Set name | topic.") + "\n"

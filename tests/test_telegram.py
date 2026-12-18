@@ -13,17 +13,15 @@ from aiogram.client.session.base import BaseSession
 from aiogram.exceptions import TelegramNetworkError
 from aiogram.methods import SendChatAction, SendMessage
 from aiogram.types import ReplyKeyboardMarkup, ReplyKeyboardRemove
-
-from vocab_tutor.deck_drafts import DeckDraft
-from vocab_tutor.guest_access import handle
-from vocab_tutor.guest_admin import GuestAdmin, access_status
-from vocab_tutor.guest_notices import drain_approvals
-from vocab_tutor.pilot_menu import PilotMenu
-from vocab_tutor.pilot_telegram import make_dispatcher
-from vocab_tutor.saved_decks import SavedDeckEditor
-
 from support import open_profile, photo_draft, run_inline, save_words
 
+from vocab_tutor.admin.access import handle
+from vocab_tutor.admin.notices import drain_approvals
+from vocab_tutor.admin.registry import GuestAdmin, access_status
+from vocab_tutor.decks.drafts import DeckDraft
+from vocab_tutor.decks.editor import SavedDeckEditor
+from vocab_tutor.interfaces.menu import Menu
+from vocab_tutor.interfaces.telegram import make_dispatcher
 
 PNG_FIXTURE = b"\x89PNG\r\n\x1a\nfixture"
 PHOTO_SIZES = [
@@ -87,7 +85,7 @@ class TelegramTests(IsolatedAsyncioTestCase):
             generate_from_photo=self.generate, generate=self.generate_text,
             plan_saved_edit=self.plan_edit, reserve_generated_edit=self.reserve_edit,
         )
-        self.dispatcher = make_dispatcher(PilotMenu(self.owner), 101, self.guest_dir, generator, self.admin)
+        self.dispatcher = make_dispatcher(Menu(self.owner), 101, self.guest_dir, generator, self.admin)
         self.addAsyncCleanup(self.dispatcher.fsm.close)
         self.telegram = CapturedTelegram()
         self.bot = FixtureBot(self.telegram)
@@ -211,7 +209,7 @@ class TelegramTests(IsolatedAsyncioTestCase):
         send_message = AsyncMock(side_effect=TelegramNetworkError(
             method=SendMessage(chat_id=202, text="test"), message="test network failure",
         ))
-        with self.assertLogs("vocab_tutor.guest_notices", level="WARNING"):
+        with self.assertLogs("vocab_tutor.admin.notices", level="WARNING"):
             await drain_approvals(self.admin, SimpleNamespace(send_message=send_message), self.guest_dir)
         send_message.assert_awaited_once()
 
@@ -382,7 +380,7 @@ class TelegramTests(IsolatedAsyncioTestCase):
             with self.subTest(request=request):
                 await self.send(101, text="/make_deck")
                 self.assertEqual(self.telegram.chat_actions, [])
-                with patch("vocab_tutor.pilot_telegram.TYPING_INTERVAL", 0.01):
+                with patch("vocab_tutor.interfaces.telegram.TYPING_INTERVAL", 0.01):
                     reply, = await self.send(101, **request)
                     self.assertIn("lantern", reply.text)
                     actions = self.telegram.chat_actions.copy()
@@ -412,7 +410,7 @@ class TelegramTests(IsolatedAsyncioTestCase):
         self.assertEqual(replies, [])
 
     async def test_owner_receives_request_directly_and_can_inspect_registry(self):
-        from vocab_tutor.guest_notices import drain_owner
+        from vocab_tutor.admin.notices import drain_owner
 
         await self.send(202, text="/start")
         self.telegram.messages.clear()

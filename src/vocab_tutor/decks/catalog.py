@@ -1,18 +1,24 @@
-"""Study language, card imports and collection membership for the pilot."""
+"""Study language, card imports and collection membership for Tutor."""
 
 import csv
 import json
 from collections import Counter
 from pathlib import Path
 
-from .backend import Store
-from .english_deck import ENGLISH_STARTER
-from .pilot_cards import SKILL, normalized
-from .recall import confirmed_word_ids
-from .verb_cards import VERB_DECK_SOURCE, exercise_cards, find_verb, starter_verbs, verb_language
+from vocab_tutor.core.answers import SKILL, normalized
+from vocab_tutor.core.recall import confirmed_word_ids
+from vocab_tutor.languages.english.starter import ENGLISH_STARTER
+from vocab_tutor.languages.verbs import (
+    VERB_DECK_SOURCE,
+    exercise_cards,
+    find_verb,
+    starter_verbs,
+    verb_language,
+)
+from vocab_tutor.storage.store import Store
 
 
-class PilotDecks:
+class DeckCatalog:
     def __init__(self, store: Store, user_id: int):
         self.store = store
         self.conn = store.conn

@@ -7,10 +7,10 @@ from contextlib import closing
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
-from .guest_admin import ACCESS_LABELS, AMSTERDAM, access_status, display_label
-from .recall import confirmed_word_ids
-from .set_cards import ACTIVE_VERB
-from .starter_decks import NUMBERS
+from vocab_tutor.admin.registry import ACCESS_LABELS, AMSTERDAM, access_status, display_label
+from vocab_tutor.core.recall import confirmed_word_ids
+from vocab_tutor.decks.publish import NUMBERS
+from vocab_tutor.storage.cards import ACTIVE_VERB
 
 PAGE_SIZE = 6
 LANGUAGES = {"nl": "NL", "en": "EN", "nl-verbs": "глаголы NL", "en-verbs": "глаголы EN"}

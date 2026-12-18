@@ -7,15 +7,14 @@ from collections import Counter, deque
 from copy import deepcopy
 from dataclasses import asdict, dataclass, field
 
-from .backend import _iso, _now
-from .english_verbs import EnglishVerb, display_prompt
-from .pilot_cards import ARTICLE_PROMPT, ARTICLES, LIMIT, SKILL, AnswerTarget, normalized
-from .pilot_decks import PilotDecks
-from .pilot_locale import button, say
-from .recall import ONE_DAY, confirmed_word_ids, recall_history
-from .set_cards import ACTIVE_VERB, review_card
-from .verb_cards import VerbFeedback, find_verb, form_labels, verb_language
-
+from vocab_tutor.core.answers import ARTICLE_PROMPT, ARTICLES, LIMIT, SKILL, AnswerTarget, normalized
+from vocab_tutor.core.recall import ONE_DAY, confirmed_word_ids, recall_history
+from vocab_tutor.decks.catalog import DeckCatalog
+from vocab_tutor.languages.english.verbs import EnglishVerb, display_prompt
+from vocab_tutor.languages.verbs import VerbFeedback, find_verb, form_labels, verb_language
+from vocab_tutor.locales.messages import button, say
+from vocab_tutor.storage.cards import ACTIVE_VERB, review_card
+from vocab_tutor.storage.store import _iso, _now
 
 RECALL_INDICATORS = "○◔◑◕●"
 
@@ -34,8 +33,8 @@ class Session:
     article_word: str | None = None
 
 
-class PilotReview:
-    def __init__(self, decks: PilotDecks):
+class Review:
+    def __init__(self, decks: DeckCatalog):
         self.decks = decks
         self.conn = decks.conn
         self.user_id = decks.user_id

@@ -7,16 +7,16 @@ from types import SimpleNamespace
 from unittest import TestCase
 from unittest.mock import patch
 
-from vocab_tutor.deck_drafts import DeckDraft
-from vocab_tutor.deck_formats import validate_photo_deck
-from vocab_tutor.dutch_pilot import DutchPilot
-from vocab_tutor.example_worker import fill_examples
-from vocab_tutor.pilot_cards import SKILL
-from vocab_tutor.saved_decks import SavedDeckEditor
-from vocab_tutor.verb_cards import VERBS_BY_LEMMA, VerbFeedback, additional_tenses, conjugation_card
-from vocab_tutor.word_examples import fill_word_example
-
 from support import open_profile, photo_draft, save_words
+
+from vocab_tutor.ai.examples import fill_examples
+from vocab_tutor.core.answers import SKILL
+from vocab_tutor.decks.drafts import DeckDraft
+from vocab_tutor.decks.editor import SavedDeckEditor
+from vocab_tutor.decks.examples import fill_word_example
+from vocab_tutor.decks.formats import validate_photo_deck
+from vocab_tutor.languages.verbs import VERBS_BY_LEMMA, VerbFeedback, additional_tenses, conjugation_card
+from vocab_tutor.profile import Profile
 
 
 class ExampleTests(TestCase):
@@ -26,21 +26,21 @@ class ExampleTests(TestCase):
             ("en", "storybook", "книга сказок", "I read a storybook.", "Пример", "dnk", "вернётся в одном из следующих подходов"),
         ):
             with self.subTest(language=language):
-                pilot = open_profile(self, language)
-                deck = save_words(pilot, "Examples", {"answer": answer, "prompt": prompt, "example": sentence})
-                question = pilot.start(deck)
+                profile = open_profile(self, language)
+                deck = save_words(profile, "Examples", {"answer": answer, "prompt": prompt, "example": sentence})
+                question = profile.start(deck)
                 self.assertNotIn(sentence, question)
                 if language == "nl":
-                    followup = pilot.answer("fiets")
+                    followup = profile.answer("fiets")
                     self.assertIn("What’s the article?", followup)
                     self.assertNotIn(answer, followup)
                     self.assertNotIn(sentence, followup)
-                feedback = pilot.answer(mistake)
+                feedback = profile.answer(mistake)
                 self.assertIn(f"{label} · {sentence}", feedback)
                 self.assertIn(answer, feedback)
                 self.assertNotIn(schedule_note, feedback)
-                self.assertIsNotNone(pilot.session.correction)
-                self.assertNotIn(sentence, pilot.answer(answer))
+                self.assertIsNotNone(profile.session.correction)
+                self.assertNotIn(sentence, profile.answer(answer))
 
     def test_correct_review_shows_example_without_schedule_and_keeps_fsrs(self):
         for language, answer, prompt, sentence, label, schedule_note in (
@@ -48,51 +48,51 @@ class ExampleTests(TestCase):
             ("en", "storybook", "книга сказок", "I read a storybook.", "Пример", "Следующая проверка"),
         ):
             with self.subTest(language=language):
-                pilot = open_profile(self, language)
-                deck = save_words(pilot, "Examples", {"answer": answer, "prompt": prompt, "example": sentence})
-                pilot.start(deck)
-                pilot.answer("dnk")
-                pilot.answer(answer)
+                profile = open_profile(self, language)
+                deck = save_words(profile, "Examples", {"answer": answer, "prompt": prompt, "example": sentence})
+                profile.start(deck)
+                profile.answer("dnk")
+                profile.answer(answer)
 
-                word = pilot.store.find_word(1, language, answer)
-                with pilot.conn:
-                    pilot.conn.execute("UPDATE fsrs_cards SET due_at = '2000-01-01' WHERE word_id = ?", (word.id,))
-                self.assertIn(prompt, pilot.start(deck))
-                reply = pilot.answer(answer)
+                word = profile.store.find_word(1, language, answer)
+                with profile.conn:
+                    profile.conn.execute("UPDATE fsrs_cards SET due_at = '2000-01-01' WHERE word_id = ?", (word.id,))
+                self.assertIn(prompt, profile.start(deck))
+                reply = profile.answer(answer)
                 self.assertIn(f"{label} · {sentence}", reply)
                 self.assertNotIn(schedule_note, reply)
 
-                events = pilot.conn.execute(
+                events = profile.conn.execute(
                     "SELECT exercise_type, reviewed_at FROM review_log WHERE word_id = ? ORDER BY id", (word.id,),
                 ).fetchall()
                 self.assertEqual([event["exercise_type"] for event in events], ["pilot:revealed", "pilot:correct"])
-                due_at, = pilot.conn.execute(
+                due_at, = profile.conn.execute(
                     "SELECT due_at FROM fsrs_cards WHERE word_id = ? AND direction = ?", (word.id, SKILL),
                 ).fetchone()
                 self.assertGreaterEqual(datetime.fromisoformat(due_at),
                                         datetime.fromisoformat(events[-1]["reviewed_at"]) + timedelta(days=1))
 
     def test_word_edit_requires_example_for_current_wording(self):
-        pilot = open_profile(self, "en")
-        deck = save_words(pilot, "Saved", {
+        profile = open_profile(self, "en")
+        deck = save_words(profile, "Saved", {
             "answer": "storybook", "prompt": "книга сказок", "example": "I read a storybook.",
         })
-        editor = SavedDeckEditor(pilot)
+        editor = SavedDeckEditor(profile)
         draft = editor.apply(editor.open(deck, []), {"replace": [{
             "index": 1, "prompt": "блокнот", "answer": "notebook", "example": "Here is my notebook.",
         }]})
-        editor.save(draft, DeckDraft(pilot))
-        pilot.start(deck)
-        self.assertIn("Here is my notebook.", pilot.answer("dnk"))
+        editor.save(draft, DeckDraft(profile))
+        profile.start(deck)
+        self.assertIn("Here is my notebook.", profile.answer("dnk"))
 
     def test_dutch_error_shows_english_translation_forms_before_other_tables(self):
-        pilot = open_profile(self, "nl")
-        pilot.seed_verbs()
-        with pilot.conn:
-            pilot.conn.execute("UPDATE fsrs_cards SET due_at = '2100-01-01'")
-            pilot.conn.execute("UPDATE fsrs_cards SET due_at = '2000-01-01' WHERE word_id IN (SELECT id FROM words WHERE term = 'gaan:past')")
-        pilot.start(verbs=True)
-        reply = pilot.review_answer("wrong")
+        profile = open_profile(self, "nl")
+        profile.seed_verbs()
+        with profile.conn:
+            profile.conn.execute("UPDATE fsrs_cards SET due_at = '2100-01-01'")
+            profile.conn.execute("UPDATE fsrs_cards SET due_at = '2000-01-01' WHERE word_id IN (SELECT id FROM words WHERE term = 'gaan:past')")
+        profile.start(verbs=True)
+        reply = profile.review_answer("wrong")
         self.assertIsInstance(reply, VerbFeedback)
         html = reply.card_text(html=True)
         english = html.split("<pre>", 2)[1].split("</pre>", 1)[0].splitlines()
@@ -130,17 +130,17 @@ class ExampleTests(TestCase):
         self.assertEqual("".join(line[27:].strip() for line in plural), "hadden teruggeschreven")
 
     def test_generated_dutch_verb_keeps_forms_of_english_phrase(self):
-        pilot = open_profile(self, "nl")
+        profile = open_profile(self, "nl")
         draft = photo_draft("nl")
         draft["photo_verbs"][0]["english_forms"] = {
             "base": "get up", "past": "got up", "participle": "gotten up",
         }
         draft = validate_photo_deck(draft, "nl")
-        DeckDraft(pilot).save("nl", draft)
-        pilot.start(("AI decks", draft["name"]))
-        self.assertIn("het eiland", pilot.question() + pilot.answer("dnk"))
-        pilot.answer("het eiland")
-        reply = pilot.review_answer("wrong")
+        DeckDraft(profile).save("nl", draft)
+        profile.start(("AI decks", draft["name"]))
+        self.assertIn("het eiland", profile.question() + profile.answer("dnk"))
+        profile.answer("het eiland")
+        reply = profile.review_answer("wrong")
         english = reply.card_text(html=True).split("<pre>", 2)[1].split("</pre>", 1)[0]
         self.assertIn("gotten up", english)
 
@@ -148,11 +148,11 @@ class ExampleTests(TestCase):
         with TemporaryDirectory() as tmp:
             paths = [Path(tmp) / name for name in ("owner.sqlite3", "guest.sqlite3")]
             for path in paths:
-                with closing(DutchPilot(path)) as pilot:
-                    pilot.choose_language("nl")
-                    deck = save_words(pilot, "Samples", {"answer": "de fiets", "prompt": "the bicycle"})
-                    pilot.start(deck)
-                    pilot.answer("dnk")
+                with closing(Profile(path)) as profile:
+                    profile.choose_language("nl")
+                    deck = save_words(profile, "Samples", {"answer": "de fiets", "prompt": "the bicycle"})
+                    profile.start(deck)
+                    profile.answer("dnk")
             requests = []
 
             def examples(language, pairs):
@@ -160,20 +160,20 @@ class ExampleTests(TestCase):
                 return {0: "Ik pak de fiets."}
 
             executor = SimpleNamespace(map=map)
-            with patch("vocab_tutor.example_worker.ThreadPoolExecutor", return_value=nullcontext(executor)):
+            with patch("vocab_tutor.ai.examples.ThreadPoolExecutor", return_value=nullcontext(executor)):
                 self.assertEqual(fill_examples(paths, SimpleNamespace(generate_word_examples=examples), 1), (2, 0))
             self.assertEqual(requests, [("nl", [("the bicycle", "de fiets")])])
             for path in paths:
-                with closing(DutchPilot(path)) as pilot:
-                    word = pilot.store.find_word(1, "nl", "de fiets")
+                with closing(Profile(path)) as profile:
+                    word = profile.store.find_word(1, "nl", "de fiets")
                     self.assertEqual(word.example, "Ik pak de fiets.")
-                    self.assertEqual(pilot.conn.execute("SELECT COUNT(*) FROM review_log").fetchone()[0], 1)
+                    self.assertEqual(profile.conn.execute("SELECT COUNT(*) FROM review_log").fetchone()[0], 1)
 
     def test_old_example_is_invalidated_on_dictionary_edit(self):
-        pilot = open_profile(self, "nl")
-        save_words(pilot, "Samples", {"answer": "de fiets", "prompt": "the bicycle", "example": "Ik pak de fiets."})
-        word = pilot.store.find_word(1, "nl", "de fiets")
-        with pilot.conn:
-            pilot.conn.execute("UPDATE words SET term = 'de auto', translation = 'the car' WHERE id = ?", (word.id,))
-            self.assertEqual(fill_word_example(pilot.conn, word.id, "the bicycle", "de fiets", "Ik pak de fiets."), 0)
-        self.assertIsNone(pilot.store.get_word(word.id).example)
+        profile = open_profile(self, "nl")
+        save_words(profile, "Samples", {"answer": "de fiets", "prompt": "the bicycle", "example": "Ik pak de fiets."})
+        word = profile.store.find_word(1, "nl", "de fiets")
+        with profile.conn:
+            profile.conn.execute("UPDATE words SET term = 'de auto', translation = 'the car' WHERE id = ?", (word.id,))
+            self.assertEqual(fill_word_example(profile.conn, word.id, "the bicycle", "de fiets", "Ik pak de fiets."), 0)
+        self.assertIsNone(profile.store.get_word(word.id).example)

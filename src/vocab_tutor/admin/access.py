@@ -2,8 +2,8 @@
 import re
 from pathlib import Path
 
-from .guest_admin import GuestAdmin, access_card
-from .guest_inspection import inspect_guests
+from vocab_tutor.admin.inspection import inspect_guests
+from vocab_tutor.admin.registry import GuestAdmin, access_card
 
 
 def handle(admin: GuestAdmin, request: str, directory: Path):

@@ -8,7 +8,7 @@ from datetime import UTC, datetime, timedelta
 
 from fsrs import Card, Rating, Scheduler
 
-from .pilot_cards import SKILL, normalized
+from vocab_tutor.core.answers import SKILL, normalized
 
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS words (

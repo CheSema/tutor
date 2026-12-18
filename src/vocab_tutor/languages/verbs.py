@@ -5,9 +5,9 @@ import re
 from dataclasses import dataclass
 from html import escape
 
-from . import english_verbs
-from .pilot_cards import normalized
-from .verb_tables import verb_table
+from vocab_tutor.core.answers import normalized
+from vocab_tutor.languages.english import verbs as english_verbs
+from vocab_tutor.languages.tables import verb_table
 
 VERB_DECK_SOURCE = "AI verb decks"
 

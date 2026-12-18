@@ -5,11 +5,11 @@ import json
 import re
 from collections import Counter
 
-from .deck_formats import GenerationError, clean, validate_deck
-from .pilot_cards import SKILL, normalized
-from .set_cards import save_card_override
-from .verb_cards import exercise_cards, verb_from_entry, verb_language
-from .word_examples import fill_word_example, validate_word_example
+from vocab_tutor.core.answers import SKILL, normalized
+from vocab_tutor.decks.examples import fill_word_example, validate_word_example
+from vocab_tutor.decks.formats import GenerationError, clean, validate_deck
+from vocab_tutor.languages.verbs import exercise_cards, verb_from_entry, verb_language
+from vocab_tutor.storage.cards import save_card_override
 
 
 def indices(text, total):
@@ -37,16 +37,16 @@ def revision(cards):
 
 
 class SavedDeckEditor:
-    def __init__(self, pilot):
-        self.pilot = pilot
-        self.conn = pilot.conn
-        self.language = pilot.study_language
+    def __init__(self, profile):
+        self.profile = profile
+        self.conn = profile.conn
+        self.language = profile.study_language
 
     def cards(self, collection):
         rows = self.conn.execute(
             """SELECT DISTINCT id, language, key, prompt, answer, variants FROM pilot_deck_cards
                WHERE user_id = ? AND language IN (?, ?) AND source = ? AND unit = ? ORDER BY id""",
-            (self.pilot.user_id, self.language, verb_language(self.language), *collection),
+            (self.profile.user_id, self.language, verb_language(self.language), *collection),
         )
         cards = []
         for row in rows:
@@ -61,7 +61,7 @@ class SavedDeckEditor:
         rows = self.conn.execute(
             """SELECT DISTINCT source, unit, id, key, language, prompt, answer, variants
                FROM pilot_deck_cards WHERE user_id = ? AND language IN (?, ?)""",
-            (self.pilot.user_id, self.language, verb_language(self.language)),
+            (self.profile.user_id, self.language, verb_language(self.language)),
         )
         whole = re.compile(r"(?<!\w)" + re.escape(query) + r"(?!\w)")
         matches = []
@@ -81,7 +81,7 @@ class SavedDeckEditor:
             """SELECT DISTINCT w.id, w.language, w.term FROM words w
                JOIN pilot_sources p ON p.word_id = w.id
                WHERE w.user_id = ? AND w.language IN (?, ?) AND (p.source, p.unit) != (?, ?)""",
-            (self.pilot.user_id, self.language, verb_language(self.language), *draft["saved_collection"]),
+            (self.profile.user_id, self.language, verb_language(self.language), *draft["saved_collection"]),
         ).fetchall()
         ids = {row["id"] for row in rows}
         keys = {(row["language"], normalized(row["term"])) for row in rows}
@@ -271,19 +271,19 @@ class SavedDeckEditor:
         with self.conn:
             self.conn.execute("BEGIN IMMEDIATE")
             before = self._check_snapshot(collection, draft["snapshot"])
-            if destination != collection and destination in self.pilot.decks.collections(self.language):
+            if destination != collection and destination in self.profile.decks.collections(self.language):
                 raise GenerationError("A set with that name already exists.")
             staged_verbs = {
                 card["verb"]["answer"]: card["verb"] for card in draft["cards"] if "verb" in card
             }
             if staged_verbs:
-                self.pilot.decks.save_verb_set(
+                self.profile.decks.save_verb_set(
                     self.language, collection[1], list(staged_verbs.values()), source=collection[0],
                 )
             words = self.conn.execute(
                 """SELECT id, language, key, prompt, answer, numeral FROM pilot_card_defaults
                    WHERE user_id = ? AND language IN (?, ?)""",
-                (self.pilot.user_id, self.language, verb_language(self.language)),
+                (self.profile.user_id, self.language, verb_language(self.language)),
             ).fetchall()
             by_id = {word["id"]: dict(word) for word in words}
             by_key = {(word["language"], normalized(word["key"])): word["id"] for word in words}
@@ -294,8 +294,8 @@ class SavedDeckEditor:
                 if word_id is None:
                     if card["language"] != self.language:
                         raise GenerationError("A verb form is missing. Cancel and reopen the editor.")
-                    word = self.pilot.store.add_word(
-                        self.pilot.user_id, card["language"], card["answer"], card["prompt"],
+                    word = self.profile.store.add_word(
+                        self.profile.user_id, card["language"], card["answer"], card["prompt"],
                         initial_skill=SKILL, commit=False, check_duplicate=False,
                     )
                     word_id = word.id

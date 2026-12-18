@@ -3,9 +3,9 @@
 from dataclasses import dataclass
 from html import escape
 
-from .pilot_cards import normalized
-from .pilot_locale import say
-from .verb_tables import verb_table
+from vocab_tutor.core.answers import normalized
+from vocab_tutor.languages.tables import verb_table
+from vocab_tutor.locales.messages import say
 
 FORM_LABELS = {
     "infinitive": "Base form",

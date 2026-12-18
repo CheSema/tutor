@@ -6,25 +6,25 @@ import json
 from collections import defaultdict
 from typing import TYPE_CHECKING
 
-from .pilot_cards import SKILL, normalized
-from .pilot_locale import say
-from .set_cards import save_card_override
-from .verb_cards import form_labels, verb_from_entry, verb_language
-from .word_examples import fill_word_example, validate_word_example
+from vocab_tutor.core.answers import SKILL, normalized
+from vocab_tutor.decks.examples import fill_word_example, validate_word_example
+from vocab_tutor.languages.verbs import form_labels, verb_from_entry, verb_language
+from vocab_tutor.locales.messages import say
+from vocab_tutor.storage.cards import save_card_override
 
 if TYPE_CHECKING:
-    from .dutch_pilot import DutchPilot
+    from vocab_tutor.profile import Profile
 
 
 class DeckDraft:
-    def __init__(self, pilot: DutchPilot):
-        self.pilot = pilot
-        self.conn = pilot.conn
+    def __init__(self, profile: Profile):
+        self.profile = profile
+        self.conn = profile.conn
 
     def load(self, language: str | None = None):
         return self.conn.execute(
             "SELECT language, draft FROM pilot_language_drafts WHERE user_id = ? AND language = ?",
-            (self.pilot.user_id, language or self.pilot.study_language),
+            (self.profile.user_id, language or self.profile.study_language),
         ).fetchone()
 
     def set(self, language: str, draft=None):
@@ -32,25 +32,25 @@ class DeckDraft:
             self.conn.execute(
                 """INSERT INTO pilot_language_drafts VALUES (?, ?, ?)
                    ON CONFLICT(user_id, language) DO UPDATE SET draft = excluded.draft""",
-                (self.pilot.user_id, language, json.dumps(draft) if draft is not None else None),
+                (self.profile.user_id, language, json.dumps(draft) if draft is not None else None),
             )
 
     def clear(self):
         with self.conn:
-            self.delete_in_transaction(self.pilot.study_language)
+            self.delete_in_transaction(self.profile.study_language)
 
     def delete_in_transaction(self, language: str):
         """Delete a draft as part of the caller’s transaction."""
         self.conn.execute(
             "DELETE FROM pilot_language_drafts WHERE user_id = ? AND language = ?",
-            (self.pilot.user_id, language),
+            (self.profile.user_id, language),
         )
 
     def saved_entry_indices(self, language, draft):
         rows = self.conn.execute(
             """SELECT DISTINCT key, answer, form FROM pilot_deck_cards
                WHERE user_id = ? AND language IN (?, ?)""",
-            (self.pilot.user_id, language, verb_language(language)),
+            (self.profile.user_id, language, verb_language(language)),
         )
         saved_answers = set()
         saved_forms = defaultdict(set)
@@ -95,7 +95,7 @@ class DeckDraft:
                 row = self.conn.execute(
                     """SELECT w.id, v.answer FROM words w JOIN pilot_verb_forms v ON v.word_id = w.id
                        WHERE w.user_id = ? AND w.language = ? AND w.term = ?""",
-                    (self.pilot.user_id, verb_language(language), f"{verb.lemma}:{form}"),
+                    (self.profile.user_id, verb_language(language), f"{verb.lemma}:{form}"),
                 ).fetchone()
                 if row is None or normalized(row["answer"]) != normalized(expected):
                     continue
@@ -108,12 +108,12 @@ class DeckDraft:
         with self.conn:
             self.conn.execute("BEGIN IMMEDIATE")
             if draft.get("verb_language") == language:
-                result = self.pilot.decks.save_verb_set(language, draft["name"], draft["cards"], source=source)
+                result = self.profile.decks.save_verb_set(language, draft["name"], draft["cards"], source=source)
                 self.delete_in_transaction(language)
                 return result
             rows = self.conn.execute(
                 "SELECT id, term, translation FROM words WHERE user_id = ? AND language = ?",
-                (self.pilot.user_id, language),
+                (self.profile.user_id, language),
             )
             terms, prompts = {}, set()
             for row in rows:
@@ -127,8 +127,8 @@ class DeckDraft:
                 if word_id is None:
                     if normalized(prompt) in prompts:
                         continue
-                    word = self.pilot.store.add_word(
-                        self.pilot.user_id, language, answer, prompt, example=example, initial_skill=SKILL,
+                    word = self.profile.store.add_word(
+                        self.profile.user_id, language, answer, prompt, example=example, initial_skill=SKILL,
                         commit=False, check_duplicate=False,
                     )
                     word_id = word.id
@@ -148,7 +148,7 @@ class DeckDraft:
                     )
             photo_verbs = draft.get("photo_verbs")
             if photo_verbs:
-                verb_added, verb_attached = self.pilot.decks.save_verb_set(
+                verb_added, verb_attached = self.profile.decks.save_verb_set(
                     language, draft["name"], photo_verbs, source=source,
                 )
                 self._save_photo_examples(language, (source, draft["name"]), photo_verbs)

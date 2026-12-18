@@ -1,4 +1,4 @@
-from .pilot_app import main
+from vocab_tutor.interfaces.cli import main
 
 if __name__ == "__main__":
     main()

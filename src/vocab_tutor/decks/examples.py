@@ -2,7 +2,7 @@
 
 import re
 
-from .pilot_cards import normalized
+from vocab_tutor.core.answers import normalized
 
 WORD_EXAMPLE_SCHEMA = """
 CREATE TABLE IF NOT EXISTS pilot_word_examples (

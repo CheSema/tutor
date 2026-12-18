@@ -10,11 +10,11 @@ from types import SimpleNamespace
 from unittest import IsolatedAsyncioTestCase
 from unittest.mock import patch
 
-from vocab_tutor.codex_client import CodexClient
-from vocab_tutor.deck_ai import CHECK_SAVED_ENTRIES, EDIT_DONE, FILTER_SAVED_ENTRIES, DeckGenerator
-from vocab_tutor.deck_formats import GenerationError, RetryableGenerationError, validate_photo_deck
-
 from support import photo_draft, run_inline
+
+from vocab_tutor.ai.generator import CHECK_SAVED_ENTRIES, EDIT_DONE, FILTER_SAVED_ENTRIES, DeckGenerator
+from vocab_tutor.ai.providers.codex import CodexClient
+from vocab_tutor.decks.formats import GenerationError, RetryableGenerationError, validate_photo_deck
 
 
 class DeckGeneratorTests(IsolatedAsyncioTestCase):
@@ -24,7 +24,7 @@ class DeckGeneratorTests(IsolatedAsyncioTestCase):
         self.generator = DeckGenerator(
             "sk-or-test-key", "openai/gpt-4.1-mini", Path(tmp.name) / "usage.sqlite3", "openrouter",
         )
-        self.enterContext(patch("vocab_tutor.deck_ai.asyncio", SimpleNamespace(to_thread=run_inline)))
+        self.enterContext(patch("vocab_tutor.ai.generator.asyncio", SimpleNamespace(to_thread=run_inline)))
         self.requests = []
 
     def mock_provider(self, status, result):
@@ -35,7 +35,7 @@ class DeckGeneratorTests(IsolatedAsyncioTestCase):
             envelope = {"choices": [{"message": {"content": json.dumps(response)}}]}
             return BytesIO(json.dumps(envelope).encode())
 
-        return patch("vocab_tutor.deck_ai.urlopen", side_effect=request)
+        return patch("vocab_tutor.ai.generator.urlopen", side_effect=request)
 
     async def test_off_topic_request_returns_fixed_message(self):
         with self.mock_provider("outside_deck", None):
@@ -92,7 +92,7 @@ class DeckGeneratorTests(IsolatedAsyncioTestCase):
             response = {"status": "deck", "result": next(results)}
             return BytesIO(json.dumps({"choices": [{"message": {"content": json.dumps(response)}}]}).encode())
 
-        with patch("vocab_tutor.deck_ai.urlopen", side_effect=request):
+        with patch("vocab_tutor.ai.generator.urlopen", side_effect=request):
             draft = await self.generator.generate(1, "nl", topic, interpret_request=True)
 
         self.assertEqual(draft["requested"], 20)
@@ -121,15 +121,15 @@ class DeckGeneratorTests(IsolatedAsyncioTestCase):
                 "type": "item.completed", "item": {"type": "agent_message", "text": output},
             }))
 
-        with patch("vocab_tutor.codex_client.subprocess.run", side_effect=codex), \
-             patch("vocab_tutor.deck_ai.urlopen", side_effect=AssertionError("Unexpected fallback")):
+        with patch("vocab_tutor.ai.providers.codex.subprocess.run", side_effect=codex), \
+             patch("vocab_tutor.ai.generator.urlopen", side_effect=AssertionError("Unexpected fallback")):
             draft = await self.generator.generate(1, "en", "1 word about camping")
         self.assertEqual(draft["cards"], [{"answer": "lantern", "prompt": "фонарь"}])
 
     async def test_codex_timeout_falls_back_to_openrouter(self):
         self.generator.codex = CodexClient(Path("/mock/tutor-codex"), self.generator.usage_path.parent, "gpt-test")
         result = {"name": "Camping", "cards": [{"answer": "lantern", "prompt": "фонарь", "example": None}]}
-        with patch("vocab_tutor.codex_client.subprocess.run", side_effect=TimeoutExpired("codex", 60)), \
+        with patch("vocab_tutor.ai.providers.codex.subprocess.run", side_effect=TimeoutExpired("codex", 60)), \
              self.mock_provider("deck", result):
             draft = await self.generator.generate(1, "en", "1 word about camping")
         self.assertEqual(len(self.requests), 1)
@@ -141,8 +141,8 @@ class DeckGeneratorTests(IsolatedAsyncioTestCase):
         result = {"name": "Camping", "cards": [{"answer": "lantern", "prompt": "фонарь", "example": None}]}
         with (home / "tutor-request.lock").open("a") as lock:
             flock(lock, LOCK_EX)
-            with patch("vocab_tutor.codex_client.LOCK_WAIT_SECONDS", 0), \
-                 patch("vocab_tutor.codex_client.subprocess.run") as run, self.mock_provider("deck", result):
+            with patch("vocab_tutor.ai.providers.codex.LOCK_WAIT_SECONDS", 0), \
+                 patch("vocab_tutor.ai.providers.codex.subprocess.run") as run, self.mock_provider("deck", result):
                 draft = await self.generator.generate(1, "en", "1 word about camping")
             run.assert_not_called()
         self.assertEqual(len(self.requests), 1)

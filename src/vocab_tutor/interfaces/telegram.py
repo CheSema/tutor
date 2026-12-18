@@ -1,4 +1,4 @@
-"""Telegram routing, guest access and message delivery for the pilot."""
+"""Telegram routing, guest access and message delivery for Tutor."""
 
 from __future__ import annotations
 
@@ -11,25 +11,25 @@ from html import escape
 from pathlib import Path
 from typing import TYPE_CHECKING
 
-from .deck_formats import GenerationError
-from .dutch_pilot import DutchPilot
-from .guest_access import handle
-from .guest_notices import notify
-from .guest_admin import GuestAdmin, access_card, access_status, display_label
-from .guest_deck import guest_language, register_guest
-from .pilot_dialog import compose_photo_reply, compose_reply
-from .pilot_locale import WELCOME_INTRO, button, say
-from .pilot_menu import PilotMenu
-from .verb_cards import VerbFeedback, additional_tenses, conjugation_card, dutch_verb_for_card
+from vocab_tutor.admin.access import handle
+from vocab_tutor.admin.notices import notify
+from vocab_tutor.admin.registry import GuestAdmin, access_card, access_status, display_label
+from vocab_tutor.decks.formats import GenerationError
+from vocab_tutor.decks.starter import guest_language, register_guest
+from vocab_tutor.interfaces.dialog import compose_photo_reply, compose_reply
+from vocab_tutor.interfaces.menu import Menu
+from vocab_tutor.languages.verbs import VerbFeedback, additional_tenses, conjugation_card, dutch_verb_for_card
+from vocab_tutor.locales.messages import WELCOME_INTRO, button, say
+from vocab_tutor.profile import Profile
 
 if TYPE_CHECKING:
-    from .deck_ai import DeckGenerator
+    from vocab_tutor.ai.generator import DeckGenerator
 
 TYPING_INTERVAL = 4
 
 
 def make_dispatcher(
-    menu: PilotMenu, owner_id: int, guest_dir: Path | None = None,
+    menu: Menu, owner_id: int, guest_dir: Path | None = None,
     generator: DeckGenerator | None = None, admin: GuestAdmin | None = None,
 ):
     from aiogram import Dispatcher, F, Router
@@ -81,8 +81,8 @@ def make_dispatcher(
             return image, "image/png"
         raise GenerationError("The photo could not be opened. Please send it again.")
 
-    async def response(current: PilotMenu, text: str | None, message: Message):
-        session = current.pilot.review.session
+    async def response(current: Menu, text: str | None, message: Message):
+        session = current.profile.review.session
         previous_buttons = current.buttons() if session is not None and not session.paused else None
         typing_status = partial(show_typing, message)
         if text is None and message.photo:
@@ -105,7 +105,7 @@ def make_dispatcher(
         # Sending the same reply keyboard again can hide the client's typing keyboard.
         if buttons == previous_buttons and current.command(text or "") not in {"/start", "/help", "/commands"}:
             return reply, None
-        labels = tuple(button(current.pilot.study_language, name) for name in buttons)
+        labels = tuple(button(current.profile.study_language, name) for name in buttons)
         rows = [labels[i:i + 3] for i in range(0, len(labels), 3)]
         markup = ReplyKeyboardMarkup(
             keyboard=[[KeyboardButton(text=label) for label in row] for row in rows],
@@ -180,7 +180,7 @@ def make_dispatcher(
             await callback.answer("This card is unavailable.", show_alert=True)
             return
         if user_id == owner_id:
-            verb = dutch_verb_for_card(menu.pilot.conn, menu.pilot.user_id, word_id)
+            verb = dutch_verb_for_card(menu.profile.conn, menu.profile.user_id, word_id)
         else:
             row = admin.get(user_id) if admin is not None else None
             path = guest_dir / f"{user_id}.sqlite3" if guest_dir is not None else None
@@ -238,10 +238,10 @@ def make_dispatcher(
             if first_visit:
                 register_guest(path, user_id)
 
-            guest = DutchPilot(path, user_id)
+            guest = Profile(path, user_id)
             try:
                 reply, markup = await response(
-                    PilotMenu(guest), "/start" if first_visit else message.text, message,
+                    Menu(guest), "/start" if first_visit else message.text, message,
                 )
             finally:
                 guest.close()
@@ -261,7 +261,7 @@ def make_dispatcher(
 
 
 async def run_telegram(
-    menu: PilotMenu, owner_id: int, token: str, guest_dir: Path | None = None,
+    menu: Menu, owner_id: int, token: str, guest_dir: Path | None = None,
     generator: DeckGenerator | None = None,
 ) -> None:
     from aiogram import Bot

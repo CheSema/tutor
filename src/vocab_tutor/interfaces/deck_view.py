@@ -1,8 +1,8 @@
-"""Render generated drafts and saved-deck previews for the pilot UI."""
+"""Render generated drafts and saved-deck previews for Tutor UI."""
 
-from .english_verbs import display_prompt
-from .pilot_locale import say, set_title, unit_title
-from .verb_cards import verb_from_entry
+from vocab_tutor.languages.english.verbs import display_prompt
+from vocab_tutor.languages.verbs import verb_from_entry
+from vocab_tutor.locales.messages import say, set_title, unit_title
 
 
 def photo_preview(draft, language):

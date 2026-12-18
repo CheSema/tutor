@@ -3,15 +3,21 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 from unittest import TestCase
 
-from vocab_tutor.deck_drafts import DeckDraft
-from vocab_tutor.dutch_pilot import DutchPilot
-from vocab_tutor.guest_deck import register_guest
-from vocab_tutor.saved_decks import SavedDeckEditor
-from vocab_tutor.starter_decks import (
-    CATALOG_NAME, NUMBERS, SHARED_SOURCE, VERBS, collect_catalog, install_starter_decks, write_catalog,
-)
-
 from support import open_profile, save_words
+
+from vocab_tutor.decks.drafts import DeckDraft
+from vocab_tutor.decks.editor import SavedDeckEditor
+from vocab_tutor.decks.publish import (
+    CATALOG_NAME,
+    NUMBERS,
+    SHARED_SOURCE,
+    VERBS,
+    collect_catalog,
+    install_starter_decks,
+    write_catalog,
+)
+from vocab_tutor.decks.starter import register_guest
+from vocab_tutor.profile import Profile
 
 
 class StarterDeckTests(TestCase):
@@ -77,7 +83,7 @@ class StarterDeckTests(TestCase):
             write_catalog(root / CATALOG_NAME, self.make_catalog())
             profile = root / "users" / "222.sqlite3"
             register_guest(profile, 222)
-            with closing(DutchPilot(profile, 222)) as guest:
+            with closing(Profile(profile, 222)) as guest:
                 self.assertIn((SHARED_SOURCE, "Chapter 1"), guest.collections())
                 self.assertIn(NUMBERS, guest.collections())
                 self.assertIn(("Starter", "Everyday words"), guest.collections())

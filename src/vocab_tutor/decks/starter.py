@@ -6,9 +6,9 @@ from contextlib import closing
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
-from .dutch_pilot import DutchPilot
-from .pilot_cards import SKILL
-from .starter_decks import CATALOG_NAME, install_starter_decks, read_catalog
+from vocab_tutor.core.answers import SKILL
+from vocab_tutor.decks.publish import CATALOG_NAME, install_starter_decks, read_catalog
+from vocab_tutor.profile import Profile
 
 STARTER_SETS = {
     "Everyday words": (
@@ -63,14 +63,14 @@ def guest_language(path: Path, user_id: int) -> str:
     return "nl"
 
 
-def seed_words(pilot):
-    with pilot.conn:
+def seed_words(profile):
+    with profile.conn:
         for unit, cards in STARTER_SETS.items():
             for answer, prompt in cards:
-                word = pilot.store.add_word(
-                    pilot.user_id, "nl", answer, prompt, initial_skill=SKILL, commit=False,
+                word = profile.store.add_word(
+                    profile.user_id, "nl", answer, prompt, initial_skill=SKILL, commit=False,
                 )
-                pilot.conn.execute(
+                profile.conn.execute(
                     "INSERT INTO pilot_sources VALUES (?, ?, ?, ?)",
                     (word.id, "Starter", unit, ""),
                 )
@@ -81,15 +81,15 @@ def register_guest(path: Path, user_id: int) -> None:
     # Publish only a fully initialized SQLite file. The temporary directory is private.
     with TemporaryDirectory(prefix="new-", dir=path.parent) as directory:
         staged = Path(directory) / "pilot.sqlite3"
-        pilot = DutchPilot(staged, user_id)
+        profile = Profile(staged, user_id)
         try:
-            seed_words(pilot)
+            seed_words(profile)
             catalog = path.parent.parent / CATALOG_NAME
             if catalog.is_file():
-                install_starter_decks(pilot, read_catalog(catalog))
+                install_starter_decks(profile, read_catalog(catalog))
             else:
-                pilot.seed_verbs()
+                profile.seed_verbs()
         finally:
-            pilot.close()
+            profile.close()
         staged.chmod(0o600)
         os.replace(staged, path)

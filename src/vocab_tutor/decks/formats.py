@@ -2,10 +2,10 @@
 
 import re
 
-from .pilot_cards import normalized
-from .pilot_locale import say
-from .verb_cards import english_gloss_forms, form_labels, verb_from_entry
-from .word_examples import validate_word_example
+from vocab_tutor.core.answers import normalized
+from vocab_tutor.decks.examples import validate_word_example
+from vocab_tutor.languages.verbs import english_gloss_forms, form_labels, verb_from_entry
+from vocab_tutor.locales.messages import say
 
 TEXT_SCHEMA = {"type": "string"}
 CARD_SCHEMA = {

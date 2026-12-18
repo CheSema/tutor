@@ -1,20 +1,20 @@
-"""Open a pilot profile and connect its deck and review services."""
+"""Open a learner profile and connect its deck and review services."""
 
 from __future__ import annotations
 
 from pathlib import Path
 
-from .backend import Store, connect
-from .pilot_cards import ARTICLES as ARTICLES
-from .pilot_cards import LIMIT
-from .pilot_cards import grade_answer as grade_answer
-from .pilot_cards import normalized as normalized
-from .pilot_decks import PilotDecks
-from .pilot_review import PilotReview, Session
-from .recall import confirmed_word_ids
-from .set_cards import CARD_VIEWS, SET_CARD_SCHEMA
-from .verb_cards import VERB_SCHEMA, VerbFeedback
-from .word_examples import WORD_EXAMPLE_SCHEMA
+from vocab_tutor.core.answers import ARTICLES as ARTICLES
+from vocab_tutor.core.answers import LIMIT
+from vocab_tutor.core.answers import grade_answer as grade_answer
+from vocab_tutor.core.answers import normalized as normalized
+from vocab_tutor.core.recall import confirmed_word_ids
+from vocab_tutor.core.review import Review, Session
+from vocab_tutor.decks.catalog import DeckCatalog
+from vocab_tutor.decks.examples import WORD_EXAMPLE_SCHEMA
+from vocab_tutor.languages.verbs import VERB_SCHEMA, VerbFeedback
+from vocab_tutor.storage.cards import CARD_VIEWS, SET_CARD_SCHEMA
+from vocab_tutor.storage.store import Store, connect
 
 SOURCE_SCHEMA = """
 CREATE TABLE IF NOT EXISTS pilot_sources (
@@ -54,7 +54,7 @@ CREATE TABLE IF NOT EXISTS pilot_menu_selection (
 """
 
 
-class DutchPilot:
+class Profile:
     def __init__(self, path: str | Path, user_id: int = 1):
         self.conn = connect(path)
         self.conn.executescript(SOURCE_SCHEMA + VERB_SCHEMA + SET_CARD_SCHEMA + WORD_EXAMPLE_SCHEMA + CARD_VIEWS)
@@ -66,8 +66,8 @@ class DutchPilot:
         self.store = Store(self.conn)
         self.user_id = user_id
 
-        self.decks = PilotDecks(self.store, user_id)
-        self.review = PilotReview(self.decks)
+        self.decks = DeckCatalog(self.store, user_id)
+        self.review = Review(self.decks)
 
     def close(self) -> None:
         self.conn.close()

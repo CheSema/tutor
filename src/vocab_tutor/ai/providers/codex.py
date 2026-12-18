@@ -8,7 +8,7 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 from time import monotonic, sleep
 
-from .deck_formats import RetryableGenerationError
+from vocab_tutor.decks.formats import RetryableGenerationError
 
 LOCK_WAIT_SECONDS = 20
 REQUEST_TIMEOUT_SECONDS = 60

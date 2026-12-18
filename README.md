@@ -40,7 +40,7 @@ tutor --telegram --db data/owner.sqlite3 --guest-dir data/users
 
 Use one polling process per token and a separate database for each owner. Send **/start** in a private chat. Omit `--guest-dir` to disable guests. With guests enabled, Tutor sends requests directly to the owner and checks pending notices every 30 seconds. Use the buttons or `/approve ID`, `/ban ID`, `/unban ID`. The owner can use `/users`, `/stats` and `/profile ID`. Admin messages are in Russian.
 
-To queue a weekly report, run `python -m vocab_tutor.guest_notices --db data/owner.sqlite3 --guest-dir data/users` on Mondays after 09:00 Europe/Amsterdam. The running bot delivers it. Scheduling is external.
+To queue a weekly report, run `python -m vocab_tutor.admin.notices --db data/owner.sqlite3 --guest-dir data/users` on Mondays after 09:00 Europe/Amsterdam. The running bot delivers it. Scheduling is external.
 
 ## Optional AI decks
 

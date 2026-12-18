@@ -3,12 +3,12 @@
 from __future__ import annotations
 
 import asyncio
-from base64 import b64encode
-from contextlib import closing
 import json
 import logging
 import re
 import sqlite3
+from base64 import b64encode
+from contextlib import closing
 from datetime import datetime, timezone
 from math import ceil
 from os import getenv
@@ -17,8 +17,10 @@ from typing import TYPE_CHECKING
 from urllib.error import HTTPError, URLError
 from urllib.request import Request, urlopen
 
-from .deck_drafts import DeckDraft as DeckDraft
-from .deck_formats import (
+from vocab_tutor.core.answers import normalized
+from vocab_tutor.decks.drafts import DeckDraft as DeckDraft
+from vocab_tutor.decks.examples import validate_word_example
+from vocab_tutor.decks.formats import (
     COPY_SCHEMA,
     DECK_SCHEMA,
     EDIT_SCHEMA,
@@ -32,12 +34,10 @@ from .deck_formats import (
     verb_card_schema,
     verb_deck_schema,
 )
-from .deck_formats import clean as clean
-from .pilot_cards import normalized
-from .word_examples import validate_word_example
+from vocab_tutor.decks.formats import clean as clean
 
 if TYPE_CHECKING:
-    from .codex_client import CodexClient
+    from vocab_tutor.ai.providers.codex import CodexClient
 
 LOGGER = logging.getLogger(__name__)
 
@@ -208,7 +208,7 @@ class DeckGenerator:
         codex_bin = getenv("PILOT_CODEX_BIN")
         codex = None
         if codex_bin:
-            from .codex_client import CodexClient
+            from vocab_tutor.ai.providers.codex import CodexClient
 
             home = Path(getenv("PILOT_CODEX_HOME", str(usage_path.parent / "codex")))
             codex = CodexClient(Path(codex_bin), home, getenv("PILOT_CODEX_MODEL", "gpt-6.2-sol"))

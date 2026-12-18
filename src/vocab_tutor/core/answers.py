@@ -1,4 +1,4 @@
-"""Shared pilot card normalization, grading and review constants."""
+"""Shared card normalization, grading and review constants."""
 
 import unicodedata
 from dataclasses import dataclass
