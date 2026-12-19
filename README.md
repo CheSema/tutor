@@ -76,4 +76,4 @@ Keep the data directory private. Profiles contain answers and drafts. The guest 
 
 Install development tools with `python -m pip install -e ".[telegram,dev]"`. Run `./run-tests` and `ruff check src tests`. The tests use temporary databases and simulated services. To test the installed wheel instead, run `python -m unittest discover -s tests -v`.
 
-The original project's MIT notice is preserved in [LICENSE](LICENSE). The standalone storage implementation uses the published FSRS package directly. No external repository checkout, private bot, system service or shared socket is required.
+Tutor is licensed under the [MIT License](LICENSE). The original Vocab Tutor license is included in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md). The standalone storage implementation uses the published FSRS package directly. No external repository checkout, private bot, system service or shared socket is required.
