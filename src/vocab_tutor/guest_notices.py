@@ -7,9 +7,8 @@ import socket
 import sys
 from contextlib import closing
 
-from vocab_tutor.admin.notices import drain_approvals, enqueue_weekly
+from vocab_tutor.admin.notices import drain_approvals, enqueue_weekly, pending_approvals
 from vocab_tutor.admin.notices import main as queue_report
-from vocab_tutor.admin.notices import pending_approvals
 from vocab_tutor.admin.registry import GuestAdmin, access_card, utc_now
 from vocab_tutor.config import external_notices, state_directory
 
