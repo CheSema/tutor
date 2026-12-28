@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.3.6
+
+- Skip Telegram startup in the external notification worker unless a guest approval is ready. Owner notifications still use the local relay on every run.
+
 ## 0.3.5
 
 - Open card search directly from the home keyboard. Keep quiet reminders in the welcome reply and use `/hints` to toggle them.

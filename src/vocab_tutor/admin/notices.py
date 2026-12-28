@@ -134,6 +134,13 @@ async def notify(admin, bot, owner_id, guest_dir):
         await asyncio.sleep(30)
 
 
+def pending_approvals(admin: GuestAdmin):
+    return admin.conn.execute(
+        """SELECT a.user_id FROM approval_notices a JOIN guests g ON g.id = a.user_id
+           WHERE g.banned=0 AND g.approved=1 ORDER BY a.queued_at LIMIT 5"""
+    ).fetchall()
+
+
 async def drain_approvals(admin: GuestAdmin, bot, guest_dir: Path):
     from aiogram.exceptions import (
         TelegramAPIError,
@@ -142,11 +149,7 @@ async def drain_approvals(admin: GuestAdmin, bot, guest_dir: Path):
         TelegramRetryAfter,
     )
 
-    pending = admin.conn.execute(
-        """SELECT a.user_id FROM approval_notices a JOIN guests g ON g.id = a.user_id
-           WHERE g.banned=0 AND g.approved=1 ORDER BY a.queued_at LIMIT 5"""
-    ).fetchall()
-    for (user_id,) in pending:
+    for (user_id,) in pending_approvals(admin):
         if access_status(admin.get(user_id)) != "approved":
             continue
         language = guest_language(guest_dir / f"{user_id}.sqlite3", user_id)
